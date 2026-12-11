@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pclookout"
+version = "0.1.0"
+description = "Real-time hardware and system moitoring"
+requires-python = ">=3.10"
+dependencies = [
+    "PySide6",
+    "psutil",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+pclookout = "pclookout.main:main"
+
+[tool.setuptools.package-data]
+pclookout = ["assets/**/*"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-qt", "ruff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
