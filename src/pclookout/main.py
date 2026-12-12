@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (
 )
 from pclookout.ui.views.dashboard_view import DashboardView
 from pclookout.ui.views.settings_view import SettingsView
+import pclookout.ui.theme as theme
 
 # main window, centers all widgets in it
 class MainWindow(QMainWindow):
@@ -80,6 +81,7 @@ def main() -> int:
     from PySide6.QtWidgets import QApplication
 
     app = QApplication(sys.argv)
+    theme.apply_theme(app, "dark")
     window = MainWindow()
     window.show()
     return app.exec()
