@@ -1,10 +1,13 @@
+import sys
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
-    QPushButton, QStackedWidget, QButtonGroup
+    QPushButton, QStackedWidget, QButtonGroup, QApplication
 )
+from PySide6.QtCore import (Qt, QSize, QSettings, QEvent)
 from pclookout.ui.views.dashboard_view import DashboardView
 from pclookout.ui.views.settings_view import SettingsView
 import pclookout.ui.theme as theme
+import pclookout.ui.i18n as i18n
 
 # main window, centers all widgets in it
 class MainWindow(QMainWindow):
@@ -26,7 +29,12 @@ class MainWindow(QMainWindow):
         # lateral menu
         sidebar = QWidget()
         sidebar.setObjectName("sidebar") # to style in .qss
+        sidebar.setFixedWidth(200)
         sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(12, 16, 12, 16)
+        sidebar_layout.setSpacing(4)
+        self._nav_icons = []  # (button, icon file) to repaint on theme change
+        self._nav_buttons = []  # to retranslate their texts
 
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
@@ -38,8 +46,12 @@ class MainWindow(QMainWindow):
         self.dashboard_view = DashboardView()
         self.settings_view = SettingsView()
 
-        self._add_page("Dashboard", self.dashboard_view, sidebar_layout, index=0)
-        self._add_page("Configurações", self.settings_view, sidebar_layout, index=1)
+        # listen changes in the settings view
+        self.settings_view.theme_changed.connect(self.set_theme)
+        self.settings_view.language_changed.connect(self.set_language)
+
+        self._add_page(self.dashboard_view, sidebar_layout, 0, "dashboard-menu-icon.svg")
+        self._add_page(self.settings_view, sidebar_layout, 1, "settings-menu-icon.svg")
 
         sidebar_layout.addStretch() # buttons pushed up
 
@@ -49,15 +61,50 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(container)
         self.nav_group.button(0).setChecked(True)
 
+        self.retranslate_ui()
+
+    # every user-visible text is set here, so it can be redone when the language changes
+    def retranslate_ui(self):
+        # space gives a gap between icon and text
+        self._nav_buttons[0].setText(" " + self.tr("Dashboard"))
+        self._nav_buttons[1].setText(" " + self.tr("Settings"))
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.Type.LanguageChange:
+            self.retranslate_ui()
+        super().changeEvent(event)
+
+    # set app theme
+    def set_theme(self, name: str):
+        colors = theme.apply_theme(QApplication.instance(), name)
+        self.update_icons(colors)
+        QSettings().setValue("theme", name)
+
+    # set app language (widgets retranslate themselves on QEvent.LanguageChange)
+    def set_language(self, name: str):
+        i18n.apply_language(QApplication.instance(), name)
+        QSettings().setValue("language", name)
+
     # add new buttons to the vertical box
-    def _add_page(self, title: str, widget: QWidget, layout: QVBoxLayout, index: int):
-        btn = QPushButton(title)
+    def _add_page(self, widget: QWidget, layout: QVBoxLayout, index: int, icon_file: str):
+        btn = QPushButton()  # text is set in retranslate_ui
         btn.setCheckable(True)
+        btn.setIconSize(QSize(20, 20))
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._nav_icons.append((btn, icon_file))
+        self._nav_buttons.append(btn)
         btn.clicked.connect(lambda: self.pages.setCurrentIndex(index))
 
         self.nav_group.addButton(btn, index)
         layout.addWidget(btn)
         self.pages.addWidget(widget)
+
+    def update_icons(self, colors: dict[str, str]):
+        for btn, icon_file in self._nav_icons:
+            # icon color when checked (see icon_checked in the theme JSON)
+            checked = colors.get("icon_checked", colors["text"])
+            btn.setIcon(theme.load_icon(icon_file, colors["text"], checked))
 
     @property
     def resolution_width(self) -> int:
@@ -77,12 +124,25 @@ class MainWindow(QMainWindow):
 
 
 def main() -> int:
-    import sys
-    from PySide6.QtWidgets import QApplication
-
     app = QApplication(sys.argv)
-    theme.apply_theme(app, "dark")
+
+    # must be set before the first QSettings() (defines where the file is saved)
+    app.setOrganizationName("PCLookout")
+    app.setApplicationName("PCLookout")
+
+    theme_name = QSettings().value("theme", "system", type=str)
+    if theme_name not in ("dark", "light", "system"):  # invalid/corrupted value
+        theme_name = "system"
+
+    language_name = i18n.normalize(QSettings().value("language", "system", type=str))
+    i18n.apply_language(app, language_name)  # before creating the window
+
     window = MainWindow()
+    window.settings_view.set_current_theme(theme_name)  # combo shows the saved theme
+    window.set_theme(theme_name)                        # applies QSS and icons
+
+    window.settings_view.set_current_language(language_name) # combo shows the language theme
+
     window.show()
     return app.exec()
 

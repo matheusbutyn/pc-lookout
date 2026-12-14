@@ -1,6 +1,8 @@
 {
-    "bg": "#1e1e2e",
-    "surface": "#2a2a3c",
+    "bg": "#111113",
+    "surface": "#18181b",
     "text": "#e0e0e0",
-    "accent": "#4f8cff"
+    "accent": "#4f8cff",
+    "bg-menu-btn": "#ffce1b",
+    "icon_checked": "#000000"
 }

@@ -1,3 +1,16 @@
 QWidget { background: @bg; color: @text; }
 #sidebar { background: @surface; }
-QPushButton:checked { background: @accent; }
+
+#sidebar QPushButton {
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 14px;
+}
+#sidebar QPushButton:hover { background: @bg; }
+#sidebar QPushButton:checked {
+    background: @bg-menu-btn;
+    color: #000000;
+}
