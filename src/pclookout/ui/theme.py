@@ -1,12 +1,13 @@
 import json
 from pathlib import Path
-from PySide6.QtCore import QByteArray, Qt, QSize
-from PySide6.QtGui import QIcon, QPainter, QPixmap
+from PySide6.QtCore import QByteArray, Qt
+from PySide6.QtGui import QIcon, QPainter, QPixmap, QFontDatabase
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
 
 # get styles folder
 STYLES = Path(__file__).resolve().parent.parent / "assets" / "styles"
+FONTS_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 ICONS = STYLES.parent / "icons"
 
 def _render_svg(filename: str, color: str, size: int) -> QPixmap:
@@ -19,6 +20,16 @@ def _render_svg(filename: str, color: str, size: int) -> QPixmap:
     renderer.render(painter)
     painter.end()
     return pixmap
+
+# load all the fonts inside of assets
+def load_fonts() -> set[str]:
+    families: set[str] = set()
+    for pattern in ("*.ttf", "*.otf"):
+        for font_path in sorted(FONTS_DIR.rglob(pattern)):
+            font_id = QFontDatabase.addApplicationFont(str(font_path))
+            if font_id != -1:
+                families.update(QFontDatabase.applicationFontFamilies(font_id))
+    return families
 
 # icon with two states: normal (Off) and checked (On), like the button text color
 def load_icon(filename: str, color: str, checked_color: str, size: int = 64) -> QIcon:
@@ -40,7 +51,7 @@ def apply_theme(app: QApplication, name: str) -> dict[str, str]:
     
     colors = load_colors(name)
     qss = (STYLES / "base.qss").read_text(encoding="utf-8")
-    
+
     # big keys first, to "@bg" don't break "@bg_alt"
     for key in sorted(colors, key=len, reverse=True):
         qss = qss.replace(f"@{key}", colors[key])

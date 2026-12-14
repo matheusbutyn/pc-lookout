@@ -2,6 +2,9 @@ QWidget { background: @bg; color: @text; }
 #sidebar { background: @surface; }
 
 #sidebar QPushButton {
+    font-family: "Inter 18pt", sans-serif;
+    font-size: 14px;
+    font-weight: 500;
     background: transparent;
     border: none;
     border-radius: 8px;
