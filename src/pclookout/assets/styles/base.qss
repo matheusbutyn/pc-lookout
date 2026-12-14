@@ -1,8 +1,17 @@
-QWidget { background: @bg; color: @text; }
-#sidebar { background: @surface; }
+QWidget {
+    background: @bg;
+    color: @text;
+    font-family: "Inter 18pt", sans-serif;
+}
+
+QLabel { background: transparent; }
+
+#sidebar {
+    background: @surface;
+    border-right: 1px solid @border;
+}
 
 #sidebar QPushButton {
-    font-family: "Inter 18pt", sans-serif;
     font-size: 14px;
     font-weight: 500;
     background: transparent;
@@ -10,10 +19,84 @@ QWidget { background: @bg; color: @text; }
     border-radius: 8px;
     padding: 10px 14px;
     text-align: left;
-    font-size: 14px;
 }
 #sidebar QPushButton:hover { background: @bg; }
 #sidebar QPushButton:checked {
     background: @bg-menu-btn;
     color: #000000;
+}
+
+#pageTitle {
+    font-size: 24px;
+    font-weight: 600;
+}
+#pageSubtitle {
+    font-size: 13px;
+    color: @text_muted;
+}
+#sectionTitle {
+    font-size: 13px;
+    font-weight: 600;
+    color: @text_muted;
+}
+
+#settingsCard {
+    background: @surface;
+    border: 1px solid @border;
+    border-radius: 10px;
+}
+#settingsCard QWidget { background: transparent; }
+
+#divider {
+    background: @border;
+    border: none;
+}
+
+#settingTitle {
+    font-size: 14px;
+    font-weight: 500;
+}
+#settingDesc {
+    font-size: 12px;
+    color: @text_muted;
+}
+
+#settingsView QComboBox {
+    background: @bg;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+}
+#settingsView QComboBox:hover { border-color: @text_muted; }
+#settingsView QComboBox::drop-down {
+    border: none;
+    width: 24px;
+}
+#settingsView QComboBox QAbstractItemView {
+    background: @surface;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 4px;
+    selection-background-color: @bg-menu-btn;
+    selection-color: #000000;
+    outline: 0;
+}
+
+#settingsView QComboBox:hover { border-color: @text_muted; }
+#settingsView QComboBox::drop-down {
+    border: none;
+    width: 24px;
+}
+#settingsView QComboBox QAbstractItemView {
+    background: @surface;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 4px;
+    selection-background-color: @bg-menu-btn;
+    selection-color: #000000;
+    outline: 0;
 }

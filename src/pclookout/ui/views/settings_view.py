@@ -1,32 +1,129 @@
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QComboBox, QFormLayout, QLabel
-from PySide6.QtCore import Signal, QEvent
+from PySide6.QtWidgets import (
+    QWidget, QVBoxLayout, QHBoxLayout, QComboBox, QLabel, QFrame
+)
+from PySide6.QtCore import Signal, QEvent, Qt
+
 
 class SettingsView(QWidget):
     # signals must be class attributes, not created inside __init__
-    theme_changed = Signal(str)    # "dark" / "light" / "system"
-    language_changed = Signal(str) # "en_US" / "pt_BR" / ... / "system"
+    theme_changed = Signal(str)     # "dark" / "light" / "system"
+    language_changed = Signal(str)  # "en_US" / "pt_BR" / ... / "system"
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setObjectName("settingsView")   # for QSS
+        self.setObjectName("settingsView")  # for QSS
 
-        self._layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(36, 28, 36, 28)
+        outer.setSpacing(0)
 
-        self._create_theme_combo()
-        self._create_language_combo()
+        # keep content within a comfortable reading width on wide windows
+        content = QWidget()
+        content.setMaximumWidth(720)
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(20)
 
-        self._layout.addStretch()          # push all up
+        self._create_header(layout)
+        self._create_appearance_section(layout)
+
+        outer.addWidget(content)
+        outer.addStretch()  # push everything to the top
 
         self.retranslate_ui()
 
+    # create settings header
+    def _create_header(self, parent_layout: QVBoxLayout):
+        header = QVBoxLayout()
+        header.setSpacing(4)
+
+        self._title_label = QLabel()
+        self._title_label.setObjectName("pageTitle")
+
+        self._subtitle_label = QLabel()
+        self._subtitle_label.setObjectName("pageSubtitle")
+
+        header.addWidget(self._title_label)
+        header.addWidget(self._subtitle_label)
+        parent_layout.addLayout(header)
+
+    # create appearance section, including theme and language boxes 
+    def _create_appearance_section(self, parent_layout: QVBoxLayout):
+        section = QVBoxLayout()
+        section.setSpacing(8)
+
+        self._appearance_title = QLabel()
+        self._appearance_title.setObjectName("sectionTitle")
+        section.addWidget(self._appearance_title)
+
+        card = QFrame()
+        card.setObjectName("settingsCard")
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(0, 0, 0, 0)
+        card_layout.setSpacing(0)
+
+        self._theme_combo = QComboBox()
+        self._theme_combo.addItem("", "dark")
+        self._theme_combo.addItem("", "light")
+        self._theme_combo.addItem("", "system")
+        self._theme_combo.currentIndexChanged.connect(self._on_theme_changed)
+        self._theme_title, self._theme_desc = self._add_setting_row(card_layout, self._theme_combo)
+
+        divider = QFrame()
+        divider.setObjectName("divider")
+        divider.setFixedHeight(1)
+        card_layout.addWidget(divider)
+
+        self._language_combo = QComboBox()
+        self._language_combo.addItem("English (United States)", "en_US")
+        self._language_combo.addItem("Português (Brasil)", "pt_BR")
+        self._language_combo.addItem("", "system")
+        self._language_combo.currentIndexChanged.connect(self._on_language_changed)
+        self._lang_title, self._lang_desc = self._add_setting_row(card_layout, self._language_combo)
+
+        section.addWidget(card)
+        parent_layout.addLayout(section)
+
+    # configure layout presets for all settings cards
+    def _add_setting_row(self, card_layout: QVBoxLayout, control: QWidget) -> tuple[QLabel, QLabel]:
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(18, 14, 18, 14)
+        row_layout.setSpacing(16)
+
+        text_col = QVBoxLayout()
+        text_col.setSpacing(2)
+
+        title = QLabel()
+        title.setObjectName("settingTitle")
+        desc = QLabel()
+        desc.setObjectName("settingDesc")
+
+        text_col.addWidget(title)
+        text_col.addWidget(desc)
+
+        control.setFixedWidth(210)
+        control.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        row_layout.addLayout(text_col, stretch=1)
+        row_layout.addWidget(control)
+        card_layout.addWidget(row)
+        return title, desc
+
     # every user-visible text is set here, so it can be redone when the language changes
     def retranslate_ui(self):
-        self._theme_form.labelForField(self._theme_combo).setText(self.tr("Theme:"))
+        self._title_label.setText(self.tr("Settings"))
+        self._subtitle_label.setText(self.tr("Customize appearance and preferences"))
+        self._appearance_title.setText(self.tr("Appearance"))
+
+        self._theme_title.setText(self.tr("Theme"))
+        self._theme_desc.setText(self.tr("Application color scheme"))
         self._theme_combo.setItemText(0, self.tr("Dark"))
         self._theme_combo.setItemText(1, self.tr("Light"))
         self._theme_combo.setItemText(2, self.tr("System"))
 
-        self._language_form.labelForField(self._language_combo).setText(self.tr("Language:"))
+        self._lang_title.setText(self.tr("Language"))
+        self._lang_desc.setText(self.tr("Interface language"))
         # language names stay in their own language, so only "System" is translated
         self._language_combo.setItemText(2, self.tr("System"))
 
@@ -37,6 +134,9 @@ class SettingsView(QWidget):
 
     def _on_theme_changed(self):
         self.theme_changed.emit(self._theme_combo.currentData())
+
+    def _on_language_changed(self):
+        self.language_changed.emit(self._language_combo.currentData())
 
     def set_current_language(self, name: str):
         # blockSignals: just show the value, without emitting language_changed
@@ -49,32 +149,3 @@ class SettingsView(QWidget):
         self._theme_combo.blockSignals(True)
         self._theme_combo.setCurrentIndex(max(self._theme_combo.findData(name), 0))
         self._theme_combo.blockSignals(False)
-
-    def _on_language_changed(self):
-        self.language_changed.emit(self._language_combo.currentData())
-
-    def _create_theme_combo(self):
-        self._theme_combo = QComboBox()
-        self._theme_combo.addItem("", "dark")    # text (set in retranslate_ui) and value
-        self._theme_combo.addItem("", "light")
-        self._theme_combo.addItem("", "system")
-        self._theme_combo.currentIndexChanged.connect(self._on_theme_changed)
-
-        self._theme_form = QFormLayout()
-        self._label_combo_theme = QLabel("")
-        self._theme_form.addRow(self._label_combo_theme, self._theme_combo)
-
-        self._layout.addLayout(self._theme_form)
-
-    def _create_language_combo(self):
-        self._language_combo = QComboBox()
-        self._language_combo.addItem("English (United States)", "en_US")
-        self._language_combo.addItem("Português (Brasil)", "pt_BR")
-        self._language_combo.addItem("", "system")
-        self._language_combo.currentIndexChanged.connect(self._on_language_changed)
-
-        self._language_form = QFormLayout()
-        self._label_combo_language = QLabel("")
-        self._language_form.addRow(self._label_combo_language, self._language_combo)
-
-        self._layout.addLayout(self._language_form)

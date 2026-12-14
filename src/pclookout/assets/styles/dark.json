@@ -1,7 +1,9 @@
 {
     "bg": "#111113",
     "surface": "#18181b",
+    "border": "#27272a",
     "text": "#e0e0e0",
+    "text_muted": "#9ca3af",
     "accent": "#4f8cff",
     "bg-menu-btn": "#ffce1b",
     "icon_checked": "#000000"
