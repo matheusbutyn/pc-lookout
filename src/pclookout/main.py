@@ -66,7 +66,7 @@ class MainWindow(QMainWindow):
 
         self.retranslate_ui()
 
-    # every user-visible text is set here, so it can be redone when the language changes
+    # every user-visible theme.load_fonts()                                  # load fonts before apply themetext is set here, so it can be redone when the language changes
     def retranslate_ui(self):
         # space gives a gap between icon and text
         self._nav_buttons[0].setText(" " + self.tr("Dashboard"))
@@ -149,9 +149,9 @@ def main() -> int:
     language_name = i18n.normalize(QSettings().value("language", config.DEFAULT_LANGUAGE, type=str))
     i18n.apply_language(app, language_name)  # before creating the window
 
+    theme.load_fonts()                                  # load fonts before apply theme
     window = MainWindow()
     window.settings_view.set_current_theme(theme_name)  # combo shows the saved theme
-    theme.load_fonts()                                  # load fonts before apply theme
     window.set_theme(theme_name)                        # applies QSS and icons
 
     window.settings_view.set_current_language(language_name) # combo shows the language theme

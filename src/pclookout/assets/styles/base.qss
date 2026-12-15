@@ -26,9 +26,16 @@ QLabel { background: transparent; }
     color: #000000;
 }
 
+#sidebar QPushButton, #settingTitle {
+    font-family: "Inter 18pt Medium", sans-serif;
+}
+
+#pageTitle, #sectionTitle {
+    font-family: "Inter 18pt SemiBold", sans-serif;
+}
+
 #pageTitle {
     font-size: 24px;
-    font-weight: 600;
 }
 #pageSubtitle {
     font-size: 13px;
@@ -36,7 +43,6 @@ QLabel { background: transparent; }
 }
 #sectionTitle {
     font-size: 13px;
-    font-weight: 600;
     color: @text_muted;
 }
 
@@ -69,22 +75,6 @@ QLabel { background: transparent; }
     padding: 7px 12px;
     font-size: 13px;
 }
-#settingsView QComboBox:hover { border-color: @text_muted; }
-#settingsView QComboBox::drop-down {
-    border: none;
-    width: 24px;
-}
-#settingsView QComboBox QAbstractItemView {
-    background: @surface;
-    color: @text;
-    border: 1px solid @border;
-    border-radius: 8px;
-    padding: 4px;
-    selection-background-color: @bg-menu-btn;
-    selection-color: #000000;
-    outline: 0;
-}
-
 #settingsView QComboBox:hover { border-color: @text_muted; }
 #settingsView QComboBox::drop-down {
     border: none;
