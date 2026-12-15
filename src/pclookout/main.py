@@ -1,11 +1,14 @@
 import sys
+import ctypes
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
     QPushButton, QStackedWidget, QButtonGroup, QApplication
 )
-from PySide6.QtCore import (Qt, QSize, QSettings, QEvent)
+from PySide6.QtCore import (Qt, QSize, QSettings, QEvent, QCoreApplication)
+from PySide6.QtGui import QIcon, QGuiApplication
 from pclookout.ui.views.dashboard_view import DashboardView
 from pclookout.ui.views.settings_view import SettingsView
+import pclookout.config as config
 import pclookout.ui.theme as theme
 import pclookout.ui.i18n as i18n
 
@@ -13,12 +16,12 @@ import pclookout.ui.i18n as i18n
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self._resolution = {"width": 1280, "height": 720}
+        self._resolution = {"width": config.DEFAULT_WIDTH, "height": config.DEFAULT_HEIGHT}
         
         self.resize(self.resolution_width, self.resolution_height)
         self.setMinimumWidth(self.resolution_width)
         self.setMinimumHeight(self.resolution_height)
-        self.setWindowTitle("PCLookout")
+        self.setWindowTitle(config.APP_NAME)
 
         # main container
         container = QWidget()
@@ -124,21 +127,31 @@ class MainWindow(QMainWindow):
 
 
 def main() -> int:
+    # must be set before the first QSettings() (defines where the file is saved)
+    QCoreApplication.setOrganizationName(config.ORG_NAME)
+    QCoreApplication.setApplicationName(config.APP_NAME)
+    
+    QGuiApplication.setDesktopFileName(config.DESKTOP_FILE)
+
     app = QApplication(sys.argv)
 
-    # must be set before the first QSettings() (defines where the file is saved)
-    app.setOrganizationName("PCLookout")
-    app.setApplicationName("PCLookout")
+    # Windows verification, to apply icon
+    if sys.platform == "win32":
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(config.APP_ID)
 
-    theme_name = QSettings().value("theme", "system", type=str)
+    icon_name = "window-pc-lookout.ico" if sys.platform == "win32" else "logo-pc-lookout.png"
+    app.setWindowIcon(QIcon(str(config.ICONS_DIR / icon_name)))  # set for all the windows
+
+    theme_name = QSettings().value("theme", config.DEFAULT_THEME, type=str)
     if theme_name not in ("dark", "light", "system"):  # invalid/corrupted value
-        theme_name = "system"
+        theme_name = config.DEFAULT_THEME
 
-    language_name = i18n.normalize(QSettings().value("language", "system", type=str))
+    language_name = i18n.normalize(QSettings().value("language", config.DEFAULT_LANGUAGE, type=str))
     i18n.apply_language(app, language_name)  # before creating the window
 
     window = MainWindow()
     window.settings_view.set_current_theme(theme_name)  # combo shows the saved theme
+    theme.load_fonts()                                  # load fonts before apply theme
     window.set_theme(theme_name)                        # applies QSS and icons
 
     window.settings_view.set_current_language(language_name) # combo shows the language theme

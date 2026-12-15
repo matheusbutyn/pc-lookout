@@ -1,18 +1,13 @@
 import json
-from pathlib import Path
 from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap, QFontDatabase
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
-
-# get styles folder
-STYLES = Path(__file__).resolve().parent.parent / "assets" / "styles"
-FONTS_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
-ICONS = STYLES.parent / "icons"
+from pclookout.config import STYLES_DIR, FONTS_DIR, ICONS_DIR
 
 def _render_svg(filename: str, color: str, size: int) -> QPixmap:
     # Qt does not resolve "currentColor" in SVGs, so we paint it with a real color
-    svg = (ICONS / filename).read_text(encoding="utf-8").replace("currentColor", color)
+    svg = (ICONS_DIR / filename).read_text(encoding="utf-8").replace("currentColor", color)
     renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.GlobalColor.transparent)
@@ -40,7 +35,7 @@ def load_icon(filename: str, color: str, checked_color: str, size: int = 64) -> 
 
 # load colors from dictionary of styles (can be dark or light)
 def load_colors(name: str) -> dict[str, str]:
-    return json.loads((STYLES / f"{name}.json").read_text(encoding="utf-8"))
+    return json.loads((STYLES_DIR / f"{name}.json").read_text(encoding="utf-8"))
 
 # apply theme with colors loaded (can be dark or light)
 def apply_theme(app: QApplication, name: str) -> dict[str, str]:
@@ -50,7 +45,7 @@ def apply_theme(app: QApplication, name: str) -> dict[str, str]:
         name = "light" if scheme == Qt.ColorScheme.Light else "dark"
     
     colors = load_colors(name)
-    qss = (STYLES / "base.qss").read_text(encoding="utf-8")
+    qss = (STYLES_DIR / "base.qss").read_text(encoding="utf-8")
 
     # big keys first, to "@bg" don't break "@bg_alt"
     for key in sorted(colors, key=len, reverse=True):

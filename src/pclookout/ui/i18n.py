@@ -1,8 +1,6 @@
-from pathlib import Path
 from PySide6.QtCore import QLocale, QTranslator
 from PySide6.QtWidgets import QApplication
-
-TRANSLATIONS = Path(__file__).resolve().parent.parent / "assets" / "translations"
+from pclookout.config import TRANSLATIONS_DIR, DEFAULT_LANGUAGE as DEFAULT_CHOICE
 
 # the source strings in the code are in English, so en_US needs no .qm file
 DEFAULT_LANGUAGE = "en_US"
@@ -13,7 +11,7 @@ _translator: QTranslator | None = None
 
 # invalid/corrupted value -> "system"
 def normalize(name: str) -> str:
-    return name if name in CHOICES else "system"
+    return name if name in CHOICES else DEFAULT_CHOICE
 
 # "system" -> best supported language for the OS locale (falls back to English)
 def resolve(name: str) -> str:
@@ -38,7 +36,7 @@ def apply_language(app: QApplication, name: str) -> str:
     language = resolve(name)
     if language != DEFAULT_LANGUAGE:
         translator = QTranslator(app)
-        if translator.load(str(TRANSLATIONS / f"pclookout_{language}.qm")):
+        if translator.load(str(TRANSLATIONS_DIR / f"pclookout_{language}.qm")):
             app.installTranslator(translator)
             _translator = translator
         else:
