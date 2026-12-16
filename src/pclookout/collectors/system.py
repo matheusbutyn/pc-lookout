@@ -1,5 +1,6 @@
 import os
 import platform
+import socket
 import time
 from pathlib import Path
 import psutil
@@ -86,6 +87,7 @@ class SystemCollector:
                 continue
             try:
                 du = psutil.disk_usage(part.mountpoint)
+                sys_file = part.fstype
             except (PermissionError, OSError):
                 continue
 
@@ -94,8 +96,10 @@ class SystemCollector:
                 DiskMetrics(
                     name=part.mountpoint,
                     used_gb=du.used / GIB,
+                    available_gb=(du.total-du.used) / GIB,
                     total_gb=du.total / GIB,
                     percent=du.percent,
+                    sys_file=sys_file,
                     temp_c=get_disk_temperature(part.device, self._wmi_client),
                 )
             )
@@ -109,8 +113,10 @@ class SystemCollector:
                 DiskMetrics(
                     name=self._root_disk,
                     used_gb=du.used / GIB,
+                    available_gb=du.free / GIB,
                     total_gb=du.total / GIB,
                     percent=du.percent,
+                    sys_file="--",
                     temp_c=get_disk_temperature(wmi_client=self._wmi_client),
                 )
             )
@@ -138,13 +144,36 @@ class SystemCollector:
                 down_mb_s = max(0.0, (counters.bytes_recv - prev.bytes_recv) / elapsed / MIB)
                 up_mb_s = max(0.0, (counters.bytes_sent - prev.bytes_sent) / elapsed / MIB)
 
-            networks.append(NetworkMetrics(name=nic, download_mb_s=down_mb_s, upload_mb_s=up_mb_s))
+
+            addrs = psutil.net_if_addrs().get(nic, [])
+            local_ip = next(
+                (a.address for a in addrs if a.family == socket.AF_INET),
+                "--",
+            )
+            link_speed = stats[nic].speed if nic in stats else 0
+            networks.append(
+                NetworkMetrics(
+                    name=nic,
+                    download_mb_s=down_mb_s,
+                    upload_mb_s=up_mb_s,
+                    local_ip=local_ip,
+                    link_speed=link_speed
+                    )
+            )
 
         self._last_net = net_now
         self._last_net_time = now
 
         if not networks:
-            networks.append(NetworkMetrics(name="--", download_mb_s=0.0, upload_mb_s=0.0))
+            networks.append(
+                NetworkMetrics(
+                    name="--",
+                    download_mb_s=0.0,
+                    upload_mb_s=0.0,
+                    local_ip="--",
+                    link_speed=0
+                )
+            )
 
         return networks
 
@@ -166,10 +195,13 @@ class SystemCollector:
         )
 
         vm = psutil.virtual_memory()
+        mem_swap = psutil.swap_memory()
         memory = MemoryMetrics(
             used_gb=vm.used / GIB,
+            available_gb=vm.available / GIB,
             total_gb=vm.total / GIB,
             percent=vm.percent,
+            swap_used=mem_swap.percent
         )
 
         return SystemSnapshot(

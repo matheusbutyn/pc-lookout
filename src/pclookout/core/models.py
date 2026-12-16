@@ -16,16 +16,20 @@ class CpuMetrics:
 @dataclass(slots=True)
 class MemoryMetrics:
     used_gb: float
+    available_gb: float
     total_gb: float
     percent: float
+    swap_used: float
 
 
 @dataclass(slots=True)
 class DiskMetrics:
     name: str
     used_gb: float
+    available_gb: float
     total_gb: float
     percent: float
+    sys_file: str
     temp_c: float | None = None
 
 
@@ -34,6 +38,8 @@ class NetworkMetrics:
     name: str
     download_mb_s: float
     upload_mb_s: float
+    local_ip: str
+    link_speed: int
 
 
 @dataclass(slots=True)

@@ -1,6 +1,6 @@
 # PCLookout
 
-> **Status:** Alpha (`v0.1.0-alpha.1`) — in active development.
+> **Status:** Alpha (`v0.1.0-alpha.2`) — in active development.
 
 Real-time hardware and system monitor built with Python and PySide6.
 

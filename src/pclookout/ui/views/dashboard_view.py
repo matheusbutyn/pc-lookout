@@ -75,7 +75,7 @@ class DashboardView(QWidget):
         self.cpu_card.update_values(
             values={
                 "clock": f"{cpu.freq_mhz:.0f} MHz" if cpu.freq_mhz is not None else "--",
-                "max_clock": f"{cpu.max_freq:.0f} MHz" if cpu.freq_mhz is not None else "--",
+                "max_clock": f"{cpu.max_freq:.0f} MHz" if cpu.max_freq is not None else "--",
                 "temp": f"{cpu.temp_c:.0f} °C" if cpu.temp_c is not None else "--",
                 "cores": f"{cpu.cores}",
                 "threads": f"{cpu.threads}",
@@ -89,7 +89,9 @@ class DashboardView(QWidget):
         self.ram_card.update_values(
             values={
                 "used": f"{mem.used_gb:.1f} GB",
+                "available": f"{mem.available_gb:.1f} GB",
                 "total": f"{mem.total_gb:.1f} GB",
+                "swap": f"{mem.swap_used:.1f} %",
             },
             main_value=f"{mem.percent:.0f}%",
             progress=round(mem.percent),
@@ -107,7 +109,10 @@ class DashboardView(QWidget):
         self.disk_card.set_subtitle(disk.name)
         self.disk_card.update_values(
             values={
-                "used": f"{disk.used_gb:.0f} / {disk.total_gb:.0f} GB",
+                "used": f"{disk.used_gb:.0f} GB",
+                "available": f"{disk.available_gb:.0f} GB",
+                "total": f"{disk.total_gb:.0f} GB",
+                "sys_file": disk.sys_file,
                 "temp": f"{disk.temp_c:.0f} °C" if disk.temp_c is not None else "--",
             },
             main_value=f"{disk.percent:.0f}%",
@@ -125,6 +130,8 @@ class DashboardView(QWidget):
             values={
                 "down": f"{net.download_mb_s:.2f} MB/s",
                 "up": f"{net.upload_mb_s:.2f} MB/s",
+                "local_ip": net.local_ip,
+                "link_speed": f"{net.link_speed} Mbps" if net.link_speed > 0 else "--",
             },
         )
 
@@ -166,7 +173,9 @@ class DashboardView(QWidget):
         )
         self.ram_card.set_labels({
             "used": self.tr("Used"),
+            "available": self.tr("Available"),
             "total": self.tr("Total"),
+            "swap": self.tr("Swap Used")
         })
 
         self.disk_card.set_title(self.tr("Disk"))
@@ -175,6 +184,9 @@ class DashboardView(QWidget):
         )
         self.disk_card.set_labels({
             "used": self.tr("Used"),
+            "available": self.tr("Available"),
+            "total": self.tr("Total"),
+            "sys_file": self.tr("File System"),
             "temp": self.tr("Temperature"),
         })
 
@@ -185,6 +197,8 @@ class DashboardView(QWidget):
         self.network_card.set_labels({
             "down": self.tr("Download"),
             "up": self.tr("Upload"),
+            "local_ip": self.tr("Local IP"),
+            "link_speed": self.tr("Link Speed")
         })
 
     def changeEvent(self, event) -> None:
