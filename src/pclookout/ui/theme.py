@@ -26,6 +26,9 @@ def load_fonts() -> set[str]:
                 families.update(QFontDatabase.applicationFontFamilies(font_id))
     return families
 
+def load_pixmap(filename: str, color: str, size: int = 28) -> QPixmap:
+    return _render_svg(filename, color, size)
+
 # icon with two states: normal (Off) and checked (On), like the button text color
 def load_icon(filename: str, color: str, checked_color: str, size: int = 64) -> QIcon:
     icon = QIcon()

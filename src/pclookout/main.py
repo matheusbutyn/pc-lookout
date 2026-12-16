@@ -11,6 +11,7 @@ from pclookout.ui.views.settings_view import SettingsView
 import pclookout.config as config
 import pclookout.ui.theme as theme
 import pclookout.ui.i18n as i18n
+from pclookout.workers.monitor_worker import MonitorWorker
 
 # main window, centers all widgets in it
 class MainWindow(QMainWindow):
@@ -66,7 +67,15 @@ class MainWindow(QMainWindow):
 
         self.retranslate_ui()
 
-    # every user-visible theme.load_fonts()                                  # load fonts before apply themetext is set here, so it can be redone when the language changes
+        self._monitor_worker = MonitorWorker(interval_ms=1000, parent=self)
+        self._monitor_worker.metrics_updated.connect(self.dashboard_view.update_metrics)
+        self._monitor_worker.start()
+
+    def closeEvent(self, event):
+        self._monitor_worker.stop()
+        super().closeEvent(event)
+
+    # every user-visible text is set here, so it can be redone when the language changes
     def retranslate_ui(self):
         # space gives a gap between icon and text
         self._nav_buttons[0].setText(" " + self.tr("Dashboard"))
@@ -108,6 +117,7 @@ class MainWindow(QMainWindow):
             # icon color when checked (see icon_checked in the theme JSON)
             checked = colors.get("icon_checked", colors["text"])
             btn.setIcon(theme.load_icon(icon_file, colors["text"], checked))
+        self.dashboard_view.update_icons(colors)
 
     @property
     def resolution_width(self) -> int:
