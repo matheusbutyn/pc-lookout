@@ -1,4 +1,5 @@
 import platform
+from pathlib import Path
 import psutil
 
 
@@ -39,10 +40,34 @@ def get_cpu_temperature(wmi_client=None) -> float | None:
     return None
 
 
-def get_disk_temperature(wmi_client=None) -> float | None:
+def _read_linux_block_temp(device: str) -> float | None:
+    if not device:
+        return None
+    block_name = Path(device).name
+    sys_block = Path("/sys/class/block") / block_name
+    if not sys_block.exists():
+        return None
+
+    disk_dir = sys_block.resolve()
+    # partitions have a 'partition' marker file; their parent is the physical disk
+    if (disk_dir / "partition").exists():
+        disk_dir = disk_dir.parent
+
+    for pattern in ("device/hwmon*/temp1_input", "device/hwmon/hwmon*/temp1_input"):
+        for temp_file in sorted(disk_dir.glob(pattern)):
+            try:
+                return int(temp_file.read_text(encoding="utf-8").strip()) / 1000.0
+            except (OSError, ValueError):
+                continue
+    return None
+
+
+def get_disk_temperature(device: str = "", wmi_client=None) -> float | None:
     system = platform.system()
 
     if system == "Linux":
+        if device:
+            return _read_linux_block_temp(device)
         temps = psutil.sensors_temperatures()
         if not temps:
             return None

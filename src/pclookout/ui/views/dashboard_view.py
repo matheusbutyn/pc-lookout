@@ -22,8 +22,12 @@ class DashboardView(QWidget):
 
         self.cpu_card = MetricCard(show_main_value=True, show_progress=True)
         self.ram_card = MetricCard(show_main_value=True, show_progress=True)
-        self.disk_card = MetricCard(show_main_value=True, show_progress=True)
-        self.network_card = MetricCard(show_main_value=False, show_progress=False)
+        self.disk_card = MetricCard(show_main_value=True, show_progress=True, show_arrows=True)
+        self.network_card = MetricCard(show_main_value=False, show_progress=False, show_arrows=True)
+        self._last_snapshot: SystemSnapshot | None = None
+
+        self.disk_card.index_changed.connect(lambda _idx: self._refresh_disk_card())
+        self.network_card.index_changed.connect(lambda _idx: self._refresh_network_card())
 
         # 4 summary cards side by side
         grid.addWidget(self.cpu_card, 0, 0)
@@ -49,18 +53,33 @@ class DashboardView(QWidget):
         pixmap_type_disk = theme.load_pixmap("disk-icon.svg", colors["text_muted"], size=28)
         pixmap_type_network = theme.load_pixmap("network-icon.svg", colors["text_muted"], size=28)
 
+        pixmap_left_arrow = theme.load_pixmap("chevron-left.svg", colors["text_muted"], size=28)
+        pixmap_right_arrow = theme.load_pixmap("chevron-right.svg", colors["text_muted"], size=28)
+
         self.cpu_card.set_type_icon(pixmap_type_cpu)
         self.ram_card.set_type_icon(pixmap_type_ram)
         self.disk_card.set_type_icon(pixmap_type_disk)
         self.network_card.set_type_icon(pixmap_type_network)
 
+        self.disk_card.set_arrow_button(pixmap_left_arrow, "left")
+        self.disk_card.set_arrow_button(pixmap_right_arrow, "right")
+
+        self.network_card.set_arrow_button(pixmap_left_arrow, "left")
+        self.network_card.set_arrow_button(pixmap_right_arrow, "right")
+
     def update_metrics(self, snapshot: SystemSnapshot) -> None:
+        self._last_snapshot = snapshot
+
         cpu = snapshot.cpu
         self.cpu_card.set_subtitle(cpu.name)
         self.cpu_card.update_values(
             values={
                 "clock": f"{cpu.freq_mhz:.0f} MHz" if cpu.freq_mhz is not None else "--",
+                "max_clock": f"{cpu.max_freq:.0f} MHz" if cpu.freq_mhz is not None else "--",
                 "temp": f"{cpu.temp_c:.0f} °C" if cpu.temp_c is not None else "--",
+                "cores": f"{cpu.cores}",
+                "threads": f"{cpu.threads}",
+                "processes": f"{cpu.processes}"
             },
             main_value=f"{cpu.usage_percent:.0f}%",
             progress=round(cpu.usage_percent),
@@ -76,7 +95,16 @@ class DashboardView(QWidget):
             progress=round(mem.percent),
         )
 
-        disk = snapshot.disk
+        self._refresh_disk_card()
+        self._refresh_network_card()
+
+    def _refresh_disk_card(self) -> None:
+        if self._last_snapshot is None or not self._last_snapshot.disks:
+            return
+        disks = self._last_snapshot.disks
+        self.disk_card.set_item_count(len(disks))
+        disk = disks[min(self.disk_card.current_index(), len(disks) - 1)]
+        self.disk_card.set_subtitle(disk.name)
         self.disk_card.update_values(
             values={
                 "used": f"{disk.used_gb:.0f} / {disk.total_gb:.0f} GB",
@@ -86,7 +114,13 @@ class DashboardView(QWidget):
             progress=round(disk.percent),
         )
 
-        net = snapshot.network
+    def _refresh_network_card(self) -> None:
+        if self._last_snapshot is None or not self._last_snapshot.networks:
+            return
+        networks = self._last_snapshot.networks
+        self.network_card.set_item_count(len(networks))
+        net = networks[min(self.network_card.current_index(), len(networks) - 1)]
+        self.network_card.set_subtitle(net.name)
         self.network_card.update_values(
             values={
                 "down": f"{net.download_mb_s:.2f} MB/s",
@@ -119,7 +153,11 @@ class DashboardView(QWidget):
         )
         self.cpu_card.set_labels({
             "clock": self.tr("Clock"),
+            "max_clock": self.tr("Maximum Clock"),
             "temp": self.tr("Temperature"),
+            "cores": self.tr("Cores"),
+            "threads": self.tr("Threads"),
+            "processes": self.tr("Processes")
         })
 
         self.ram_card.set_title(self.tr("Memory"))

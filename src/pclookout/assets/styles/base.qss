@@ -1,7 +1,7 @@
 QWidget {
     background: @bg;
     color: @text;
-    font-family: "Inter 18pt", sans-serif;
+    font-family: "@font_regular", sans-serif;
 }
 
 QLabel { background: transparent; }
@@ -27,11 +27,13 @@ QLabel { background: transparent; }
 }
 
 #sidebar QPushButton, #settingTitle {
-    font-family: "Inter 18pt Medium", sans-serif;
+    font-family: "@font_medium", sans-serif;
+    font-weight: 500;
 }
 
 #pageTitle, #sectionTitle {
-    font-family: "Inter 18pt SemiBold", sans-serif;
+    font-family: "@font_semibold", sans-serif;
+    font-weight: 600;
 }
 
 #pageTitle {
@@ -80,6 +82,11 @@ QLabel { background: transparent; }
     border: none;
     width: 24px;
 }
+#settingsView QComboBox::down-arrow {
+    image: url(@chevron_icon);
+    width: 14px;
+    height: 14px;
+}
 #settingsView QComboBox QAbstractItemView {
     background: @surface;
     color: @text;
@@ -95,16 +102,19 @@ QLabel { background: transparent; }
     background: @surface;
     border: 1px solid @border;
     border-radius: 10px;
+    max-height: 300px;
 }
 #metricCard QWidget { background: transparent; }
 
 #cardTitle {
-    font-family: "Inter 18pt Medium", sans-serif;
+    font-family: "@font_medium", sans-serif;
+    font-weight: 500;
     font-size: 13px;
     color: @text_muted;
 }
 #cardValue {
-    font-family: "Inter 18pt SemiBold", sans-serif;
+    font-family: "@font_semibold", sans-serif;
+    font-weight: 600;
     font-size: 20px;
     color: @text;
 }
@@ -117,7 +127,8 @@ QLabel { background: transparent; }
     color: @text_muted;
 }
 #cardRowValue {
-    font-family: "Inter 18pt Medium", sans-serif;
+    font-family: "@font_medium", sans-serif;
+    font-weight: 500;
     font-size: 12px;
     color: @text;
 }
@@ -138,3 +149,12 @@ QToolTip {
     padding: 6px 10px;
     font-size: 12px;
 }
+
+#arrowDashboard {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 3px;
+}
+#arrowDashboard:hover { background: @bg; }
+#arrowDashboard:pressed { background: @border; }

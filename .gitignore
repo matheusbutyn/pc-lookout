@@ -11,3 +11,4 @@ build/
 *.db
 *.spec
 dashboard-roadmap.md
+*.tar.gz

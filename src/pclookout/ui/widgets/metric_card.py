@@ -1,6 +1,6 @@
-from PySide6.QtCore import Qt, QRectF
+from PySide6.QtCore import Qt, QRectF, QSize, Signal
 from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolTip, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolTip, QVBoxLayout, QWidget, QPushButton
 
 
 class _ScaleBar(QWidget):
@@ -63,17 +63,38 @@ class _InfoIcon(QLabel):
         QToolTip.hideText()
         super().leaveEvent(event)
 
+class _ArrowIcon(QPushButton):
+    """Arrow icon used to navigate into the card options"""
+    def enterEvent(self, event) -> None:
+        if self.toolTip():
+            QToolTip.showText(event.globalPosition().toPoint(), self.toolTip(), self)
+        super().enterEvent(event)
+        
+    def mousePressEvent(self, event) -> None:
+        if self.toolTip():
+            QToolTip.showText(event.globalPosition().toPoint(), self.toolTip(), self)
+        super().mousePressEvent(event)
+        
+    def leaveEvent(self, event) -> None:
+        QToolTip.hideText()
+        super().leaveEvent(event)
+
 
 class MetricCard(QFrame):
     """Reusable summary card with title, optional subtitle/main value, variable rows, and progress bar."""
+
+    index_changed = Signal(int)
 
     def __init__(
         self,
         title: str = "",
         show_main_value: bool = True,
         show_progress: bool = True,
+        show_arrows: bool = False,
         parent=None,
     ):
+        self._index = 0
+        self._count = 1
         super().__init__(parent)
         self.setObjectName("metricCard")  # styled in base.qss
 
@@ -81,7 +102,7 @@ class MetricCard(QFrame):
         layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(8)
 
-        # 1) Header section (fixed height so title + optional subtitle align across all cards)
+        # header section (fixed height so title + optional subtitle align across all cards)
         header_box = QWidget()
         header_box.setFixedHeight(42)
         header_layout = QVBoxLayout(header_box)
@@ -109,6 +130,23 @@ class MetricCard(QFrame):
         title_row.addWidget(self._title_label)
         title_row.addWidget(self._info_icon)
         title_row.addStretch()
+
+        self._arrows: dict[str, _ArrowIcon] | None = None
+        if show_arrows:
+            self._arrows = {
+                "left": _ArrowIcon(),
+                "right": _ArrowIcon()
+            }
+            for side, button in self._arrows.items():
+                button.setObjectName("arrowDashboard")
+                button.setFixedSize(22, 22)
+                button.setIconSize(QSize(14, 14))
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
+                button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+                button.clicked.connect(lambda _checked=False, s=side: self._actual_index(s))
+
+                title_row.addWidget(button)
+
         header_layout.addLayout(title_row)
 
         self._subtitle_label = QLabel("")
@@ -117,7 +155,7 @@ class MetricCard(QFrame):
         header_layout.addStretch()
         layout.addWidget(header_box)
 
-        # 2) Main value section (fixed height so detail rows start at the same Y on every card)
+        # main value section (fixed height so detail rows start at the same Y on every card)
         value_box = QWidget()
         value_box.setFixedHeight(36)
         value_layout = QVBoxLayout(value_box)
@@ -131,7 +169,7 @@ class MetricCard(QFrame):
             value_layout.addWidget(self._value_label)
         layout.addWidget(value_box)
 
-        # 3) Details + bottom scale bar section
+        # details + bottom scale bar section
         self._rows_layout = QVBoxLayout()
         self._rows_layout.setContentsMargins(0, 4, 0, 0)
         self._rows_layout.setSpacing(4)
@@ -145,6 +183,24 @@ class MetricCard(QFrame):
             layout.addSpacing(4)
             layout.addWidget(self._progress)
 
+    def current_index(self) -> int:
+        return self._index
+
+    def set_item_count(self, count: int) -> None:
+        self._count = max(1, count)
+        if self._index >= self._count:
+            self._index = self._count - 1
+
+    def _actual_index(self, side: str) -> None:
+        new_index = self._index
+        if side == "left" and self._index > 0:
+            new_index -= 1
+        elif side == "right" and self._index < self._count - 1:
+            new_index += 1
+        if new_index != self._index:
+            self._index = new_index
+            self.index_changed.emit(self._index)
+
     def set_title(self, title: str) -> None:
         self._title_label.setText(title)
 
@@ -153,6 +209,9 @@ class MetricCard(QFrame):
 
     def set_type_icon(self, pixmap) -> None:
         self._type_icon.setPixmap(pixmap)
+
+    def set_arrow_button(self, pixmap, side) -> None: 
+        self._arrows[side].setIcon(pixmap)
 
     def set_info_tooltip(self, text: str) -> None:
         self._info_icon.setToolTip(text)

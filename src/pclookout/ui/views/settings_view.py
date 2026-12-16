@@ -2,6 +2,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QComboBox, QLabel, QFrame
 )
 from PySide6.QtCore import Signal, QEvent, Qt
+import pclookout.ui.theme as theme
 
 
 class SettingsView(QWidget):

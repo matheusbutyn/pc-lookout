@@ -1,4 +1,6 @@
 import json
+import tempfile
+from pathlib import Path
 from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap, QFontDatabase
 from PySide6.QtSvg import QSvgRenderer
@@ -16,14 +18,30 @@ def _render_svg(filename: str, color: str, size: int) -> QPixmap:
     painter.end()
     return pixmap
 
-# load all the fonts inside of assets
+_font_families: dict[str, str] = {
+    "font_regular": "Inter",
+    "font_medium": "Inter",
+    "font_semibold": "Inter",
+}
+
+
+# load all the fonts inside of assets and map exact family names registered by the OS
 def load_fonts() -> set[str]:
     families: set[str] = set()
     for pattern in ("*.ttf", "*.otf"):
         for font_path in sorted(FONTS_DIR.rglob(pattern)):
             font_id = QFontDatabase.addApplicationFont(str(font_path))
             if font_id != -1:
-                families.update(QFontDatabase.applicationFontFamilies(font_id))
+                loaded = QFontDatabase.applicationFontFamilies(font_id)
+                families.update(loaded)
+                if loaded:
+                    stem = font_path.stem.lower()
+                    if "semibold" in stem:
+                        _font_families["font_semibold"] = loaded[0]
+                    elif "medium" in stem:
+                        _font_families["font_medium"] = loaded[0]
+                    elif "regular" in stem:
+                        _font_families["font_regular"] = loaded[0]
     return families
 
 def load_pixmap(filename: str, color: str, size: int = 28) -> QPixmap:
@@ -50,8 +68,20 @@ def apply_theme(app: QApplication, name: str) -> dict[str, str]:
     colors = load_colors(name)
     qss = (STYLES_DIR / "base.qss").read_text(encoding="utf-8")
 
+    svg = (ICONS_DIR / "chevron-down.svg").read_text(encoding="utf-8").replace(
+        "currentColor", colors["text_muted"]
+    )
+    chevron_path = Path(tempfile.gettempdir()) / "pclookout-chevron-down.svg"
+    chevron_path.write_text(svg, encoding="utf-8")
+
+    tokens = {
+        **colors,
+        **_font_families,
+        "chevron_icon": chevron_path.as_posix(),
+    }
+
     # big keys first, to "@bg" don't break "@bg_alt"
-    for key in sorted(colors, key=len, reverse=True):
-        qss = qss.replace(f"@{key}", colors[key])
+    for key in sorted(tokens, key=len, reverse=True):
+        qss = qss.replace(f"@{key}", tokens[key])
     app.setStyleSheet(qss)
     return colors

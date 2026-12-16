@@ -6,7 +6,11 @@ class CpuMetrics:
     name: str
     usage_percent: float
     freq_mhz: float | None
+    max_freq: float | None
     temp_c: float | None
+    cores: int
+    threads: int 
+    processes: int
 
 
 @dataclass(slots=True)
@@ -18,6 +22,7 @@ class MemoryMetrics:
 
 @dataclass(slots=True)
 class DiskMetrics:
+    name: str
     used_gb: float
     total_gb: float
     percent: float
@@ -26,6 +31,7 @@ class DiskMetrics:
 
 @dataclass(slots=True)
 class NetworkMetrics:
+    name: str
     download_mb_s: float
     upload_mb_s: float
 
@@ -34,5 +40,5 @@ class NetworkMetrics:
 class SystemSnapshot:
     cpu: CpuMetrics
     memory: MemoryMetrics
-    disk: DiskMetrics
-    network: NetworkMetrics
+    disks: list[DiskMetrics]
+    networks: list[NetworkMetrics]
