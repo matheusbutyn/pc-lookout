@@ -40,7 +40,7 @@ class DashboardView(QWidget):
         outer.setContentsMargins(36, 28, 36, 28)
         outer.setSpacing(20)        
 
-        self._create_header(outer)
+        self._create_header_overview(outer)
 
         grid = QGridLayout()
         grid.setContentsMargins(0, 0, 0, 0)
@@ -105,17 +105,41 @@ class DashboardView(QWidget):
 
     def _create_cpu_page(self):
         cpu_page = QWidget()
+        cpu_page.setObjectName("cpuPage")  # for QSS
+        outer = QVBoxLayout(cpu_page)
+        outer.setContentsMargins(36, 28, 36, 28)
+        outer.setSpacing(20)        
+        
+        self._create_header_cpu(outer)
+
+        outer.addStretch()  # push everything to the top
 
         self._stack.addWidget(cpu_page)
         
     def _create_memory_page(self):
         memory_page = QWidget()
+        memory_page.setObjectName("memoryPage")  # for QSS
+        outer = QVBoxLayout(memory_page)
+        outer.setContentsMargins(36, 28, 36, 28)
+        outer.setSpacing(20)        
+                
+        self._create_header_memory(outer)
+        
+        outer.addStretch()  # push everything to the top
         
         self._stack.addWidget(memory_page)
         
     def _create_temperature_page(self):
         temperature_page = QWidget()
+        temperature_page.setObjectName("temperaturePage")  # for QSS
+        outer = QVBoxLayout(temperature_page)
+        outer.setContentsMargins(36, 28, 36, 28)
+        outer.setSpacing(20)        
                 
+        self._create_header_temperature(outer)
+        
+        outer.addStretch()  # push everything to the top
+        
         self._stack.addWidget(temperature_page)
 
     def update_icons(self, colors: dict[str, str]) -> None:
@@ -157,6 +181,10 @@ class DashboardView(QWidget):
         self._cpu_chart_card.set_type_icon(pixmap_chart_cpu)
         self._memory_chart_card.set_type_icon(pixmap_chart_memory)
         self._temperature_chart_card.set_type_icon(pixmap_chart_temp)
+
+        self._cpu_page_icon.setPixmap(pixmap_chart_cpu)
+        self._memory_page_icon.setPixmap(pixmap_chart_memory)
+        self._temperature_page_icon.setPixmap(pixmap_chart_temp)
 
         for chart in (self._cpu_chart_card, self._memory_chart_card, self._temperature_chart_card):
             chart.set_expand_icon(pixmap_maximize)
@@ -229,7 +257,7 @@ class DashboardView(QWidget):
             },
         )
 
-    def _create_header(self, parent_layout: QVBoxLayout) -> None:
+    def _create_header_overview(self, parent_layout: QVBoxLayout) -> None:
         header = QVBoxLayout()
         header.setSpacing(4)
 
@@ -252,10 +280,88 @@ class DashboardView(QWidget):
         line.addLayout(header)
         parent_layout.addLayout(line)
 
+    def _create_header_cpu(self, parent_layout: QVBoxLayout) -> None:
+        header = QVBoxLayout()
+        header.setSpacing(4)
+    
+        line = QHBoxLayout()
+            
+        self._cpu_page_icon = QLabel()
+        self._cpu_page_icon.setFixedSize(28, 28)
+        self._cpu_page_icon.setScaledContents(True)
+    
+        self._title_cpu_label = QLabel()
+        self._title_cpu_label.setObjectName("pageTitle")
+    
+        self._subtitle_cpu_label = QLabel()
+        self._subtitle_cpu_label.setObjectName("pageSubtitle")
+    
+        header.addWidget(self._title_cpu_label)
+        header.addWidget(self._subtitle_cpu_label)
+    
+        line.addWidget(self._cpu_page_icon)
+        line.addLayout(header)
+        parent_layout.addLayout(line)
+
+    def _create_header_memory(self, parent_layout: QVBoxLayout) -> None:
+        header = QVBoxLayout()
+        header.setSpacing(4)
+        
+        line = QHBoxLayout()
+                
+        self._memory_page_icon = QLabel()
+        self._memory_page_icon.setFixedSize(28, 28)
+        self._memory_page_icon.setScaledContents(True)
+        
+        self._title_memory_label = QLabel()
+        self._title_memory_label.setObjectName("pageTitle")
+        
+        self._subtitle_memory_label = QLabel()
+        self._subtitle_memory_label.setObjectName("pageSubtitle")
+        
+        header.addWidget(self._title_memory_label)
+        header.addWidget(self._subtitle_memory_label)
+        
+        line.addWidget(self._memory_page_icon)
+        line.addLayout(header)
+        parent_layout.addLayout(line)
+
+    def _create_header_temperature(self, parent_layout: QVBoxLayout) -> None:
+        header = QVBoxLayout()
+        header.setSpacing(4)
+        
+        line = QHBoxLayout()
+                
+        self._temperature_page_icon = QLabel()
+        self._temperature_page_icon.setFixedSize(28, 28)
+        self._temperature_page_icon.setScaledContents(True)
+        
+        self._title_temperature_label = QLabel()
+        self._title_temperature_label.setObjectName("pageTitle")
+        
+        self._subtitle_temperature_label = QLabel()
+        self._subtitle_temperature_label.setObjectName("pageSubtitle")
+        
+        header.addWidget(self._title_temperature_label)
+        header.addWidget(self._subtitle_temperature_label)
+        
+        line.addWidget(self._temperature_page_icon)
+        line.addLayout(header)
+        parent_layout.addLayout(line)
+
     # every user-visible text is set here, so it can be redone when the language changes
     def retranslate_ui(self) -> None:
         self._title_label.setText(self.tr("Dashboard"))
         self._subtitle_label.setText(self.tr("Real-time hardware telemetry and system overview"))
+
+        self._title_cpu_label.setText(self.tr("CPU Usage Chart"))
+        self._subtitle_cpu_label.setText(self.tr("Real-time processor load and clock history"))
+
+        self._title_memory_label.setText(self.tr("Memory Usage Chart"))
+        self._subtitle_memory_label.setText(self.tr("Real-time RAM and swap allocation history"))
+
+        self._title_temperature_label.setText(self.tr("Temperature Chart"))
+        self._subtitle_temperature_label.setText(self.tr("Real-time CPU and storage thermal sensors"))
 
         self.cpu_card.set_title(self.tr("CPU"))
         self.cpu_card.set_info_tooltip(
