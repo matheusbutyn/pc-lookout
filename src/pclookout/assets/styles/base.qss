@@ -175,3 +175,19 @@ QToolTip {
 }
 
 #realtimeChart QWidget { background: transparent; }
+
+#backButton {
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: "@font_medium", sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    color: @text_muted;
+}
+#backButton:hover {
+    background: @surface;
+    color: @text;
+}
+#backButton:pressed { background: @border; }

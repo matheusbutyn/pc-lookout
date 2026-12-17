@@ -1,6 +1,9 @@
-from PySide6.QtWidgets import QWidget, QGridLayout, QVBoxLayout, QHBoxLayout, QLabel, QSizePolicy, QStackedWidget
-from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QWidget, QGridLayout, QVBoxLayout, QHBoxLayout,
+    QLabel, QPushButton, QSizePolicy, QStackedWidget
+)
+from PySide6.QtCore import QEvent, QSize, Qt
+from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from pclookout.core.models import SystemSnapshot
 import pclookout.ui.theme as theme
 
@@ -16,6 +19,7 @@ class DashboardView(QWidget):
         # stacking charts and the main dashboard
         self._stack = QStackedWidget()
         root.addWidget(self._stack)
+        self._back_buttons: list[QPushButton] = []
 
         self._create_overview_page()
 
@@ -164,6 +168,7 @@ class DashboardView(QWidget):
 
         pixmap_left_arrow = theme.load_pixmap("chevron-left.svg", colors["text_muted"], size=28)
         pixmap_right_arrow = theme.load_pixmap("chevron-right.svg", colors["text_muted"], size=28)
+        pixmap_exit = theme.load_pixmap("exit-icon.svg", colors["text_muted"], size=28)
 
         self.cpu_card.set_type_icon(pixmap_type_cpu)
         self.ram_card.set_type_icon(pixmap_type_ram)
@@ -188,6 +193,10 @@ class DashboardView(QWidget):
 
         for chart in (self._cpu_chart_card, self._memory_chart_card, self._temperature_chart_card):
             chart.set_expand_icon(pixmap_maximize)
+
+        exit_icon = QIcon(pixmap_exit)
+        for btn in self._back_buttons:
+            btn.setIcon(exit_icon)
 
     def update_metrics(self, snapshot: SystemSnapshot) -> None:
         self._last_snapshot = snapshot
@@ -280,74 +289,48 @@ class DashboardView(QWidget):
         line.addLayout(header)
         parent_layout.addLayout(line)
 
-    def _create_header_cpu(self, parent_layout: QVBoxLayout) -> None:
+    def _create_chart_header(self, parent_layout: QVBoxLayout) -> tuple[QLabel, QLabel, QLabel]:
         header = QVBoxLayout()
         header.setSpacing(4)
-    
+
         line = QHBoxLayout()
-            
-        self._cpu_page_icon = QLabel()
-        self._cpu_page_icon.setFixedSize(28, 28)
-        self._cpu_page_icon.setScaledContents(True)
-    
-        self._title_cpu_label = QLabel()
-        self._title_cpu_label.setObjectName("pageTitle")
-    
-        self._subtitle_cpu_label = QLabel()
-        self._subtitle_cpu_label.setObjectName("pageSubtitle")
-    
-        header.addWidget(self._title_cpu_label)
-        header.addWidget(self._subtitle_cpu_label)
-    
-        line.addWidget(self._cpu_page_icon)
+
+        icon = QLabel()
+        icon.setFixedSize(28, 28)
+        icon.setScaledContents(True)
+
+        title_label = QLabel()
+        title_label.setObjectName("pageTitle")
+
+        subtitle_label = QLabel()
+        subtitle_label.setObjectName("pageSubtitle")
+
+        header.addWidget(title_label)
+        header.addWidget(subtitle_label)
+
+        back_btn = QPushButton()
+        back_btn.setObjectName("backButton")
+        back_btn.setIconSize(QSize(16, 16))
+        back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        back_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        back_btn.clicked.connect(self._exit_chart_focus)
+        self._back_buttons.append(back_btn)
+
+        line.addWidget(icon)
         line.addLayout(header)
+        line.addStretch()
+        line.addWidget(back_btn, alignment=Qt.AlignmentFlag.AlignVCenter)
         parent_layout.addLayout(line)
+        return icon, title_label, subtitle_label
+
+    def _create_header_cpu(self, parent_layout: QVBoxLayout) -> None:
+        self._cpu_page_icon, self._title_cpu_label, self._subtitle_cpu_label = self._create_chart_header(parent_layout)
 
     def _create_header_memory(self, parent_layout: QVBoxLayout) -> None:
-        header = QVBoxLayout()
-        header.setSpacing(4)
-        
-        line = QHBoxLayout()
-                
-        self._memory_page_icon = QLabel()
-        self._memory_page_icon.setFixedSize(28, 28)
-        self._memory_page_icon.setScaledContents(True)
-        
-        self._title_memory_label = QLabel()
-        self._title_memory_label.setObjectName("pageTitle")
-        
-        self._subtitle_memory_label = QLabel()
-        self._subtitle_memory_label.setObjectName("pageSubtitle")
-        
-        header.addWidget(self._title_memory_label)
-        header.addWidget(self._subtitle_memory_label)
-        
-        line.addWidget(self._memory_page_icon)
-        line.addLayout(header)
-        parent_layout.addLayout(line)
+        self._memory_page_icon, self._title_memory_label, self._subtitle_memory_label = self._create_chart_header(parent_layout)
 
     def _create_header_temperature(self, parent_layout: QVBoxLayout) -> None:
-        header = QVBoxLayout()
-        header.setSpacing(4)
-        
-        line = QHBoxLayout()
-                
-        self._temperature_page_icon = QLabel()
-        self._temperature_page_icon.setFixedSize(28, 28)
-        self._temperature_page_icon.setScaledContents(True)
-        
-        self._title_temperature_label = QLabel()
-        self._title_temperature_label.setObjectName("pageTitle")
-        
-        self._subtitle_temperature_label = QLabel()
-        self._subtitle_temperature_label.setObjectName("pageSubtitle")
-        
-        header.addWidget(self._title_temperature_label)
-        header.addWidget(self._subtitle_temperature_label)
-        
-        line.addWidget(self._temperature_page_icon)
-        line.addLayout(header)
-        parent_layout.addLayout(line)
+        self._temperature_page_icon, self._title_temperature_label, self._subtitle_temperature_label = self._create_chart_header(parent_layout)
 
     # every user-visible text is set here, so it can be redone when the language changes
     def retranslate_ui(self) -> None:
@@ -414,6 +397,10 @@ class DashboardView(QWidget):
         self._cpu_chart_card.set_title(self.tr("CPU Usage"))
         self._memory_chart_card.set_title(self.tr("Memory Usage"))
         self._temperature_chart_card.set_title(self.tr("Temperatures"))
+
+        back_text = " " + self.tr("Back")
+        for btn in self._back_buttons:
+            btn.setText(back_text)
 
     def changeEvent(self, event) -> None:
         if event.type() == QEvent.Type.LanguageChange:
