@@ -1,5 +1,6 @@
-from PySide6.QtWidgets import QWidget, QGridLayout, QVBoxLayout, QHBoxLayout, QLabel, QSizePolicy
-from PySide6.QtCore import QEvent
+from PySide6.QtWidgets import QWidget, QGridLayout, QVBoxLayout, QHBoxLayout, QLabel, QSizePolicy, QStackedWidget
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from pclookout.core.models import SystemSnapshot
 import pclookout.ui.theme as theme
 
@@ -9,11 +10,35 @@ from pclookout.ui.widgets.realtime_chart import RealtimeChart
 class DashboardView(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setObjectName("dashboardView")  # for QSS
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
 
-        outer = QVBoxLayout(self)
+        # stacking charts and the main dashboard
+        self._stack = QStackedWidget()
+        root.addWidget(self._stack)
+
+        self._create_overview_page()
+
+        self._create_cpu_page()
+
+        self._create_memory_page()
+
+        self._create_temperature_page()
+
+        # works regardless of which child widget currently has keyboard focus
+        esc = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
+        esc.setContext(Qt.ShortcutContext.WindowShortcut)
+        esc.activated.connect(self._exit_chart_focus)
+
+        self.retranslate_ui()
+
+    def _create_overview_page(self):
+        # page 0: the main data
+        overview_page = QWidget()
+        overview_page.setObjectName("overviewPage")  # for QSS
+        outer = QVBoxLayout(overview_page)
         outer.setContentsMargins(36, 28, 36, 28)
-        outer.setSpacing(20)
+        outer.setSpacing(20)        
 
         self._create_header(outer)
 
@@ -69,10 +94,29 @@ class DashboardView(QWidget):
         charts_row.addWidget(self._temperature_chart_card, stretch=1)
         charts_section.addLayout(charts_row)
 
+        self._cpu_chart_card.expand_requested.connect(lambda: self._stack.setCurrentIndex(1))
+        self._memory_chart_card.expand_requested.connect(lambda: self._stack.setCurrentIndex(2))
+        self._temperature_chart_card.expand_requested.connect(lambda: self._stack.setCurrentIndex(3))
+
         outer.addLayout(charts_section)
         outer.addStretch()  # push everything to the top
 
-        self.retranslate_ui()
+        self._stack.addWidget(overview_page)
+
+    def _create_cpu_page(self):
+        cpu_page = QWidget()
+
+        self._stack.addWidget(cpu_page)
+        
+    def _create_memory_page(self):
+        memory_page = QWidget()
+        
+        self._stack.addWidget(memory_page)
+        
+    def _create_temperature_page(self):
+        temperature_page = QWidget()
+                
+        self._stack.addWidget(temperature_page)
 
     def update_icons(self, colors: dict[str, str]) -> None:
         pixmap_dashboard = theme.load_pixmap("dashboard-menu-icon.svg", colors["text_muted"], size=28)
@@ -269,3 +313,7 @@ class DashboardView(QWidget):
         if event.type() == QEvent.Type.LanguageChange:
             self.retranslate_ui()
         super().changeEvent(event)
+
+    def _exit_chart_focus(self) -> None:
+        if self._stack.currentIndex() > 0:
+            self._stack.setCurrentIndex(0)
