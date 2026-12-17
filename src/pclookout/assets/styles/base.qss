@@ -102,7 +102,7 @@ QLabel { background: transparent; }
     background: @surface;
     border: 1px solid @border;
     border-radius: 10px;
-    max-height: 350px;
+    max-height: 300px;
 }
 #metricCard QWidget { background: transparent; }
 
@@ -158,3 +158,20 @@ QToolTip {
 }
 #arrowDashboard:hover { background: @bg; }
 #arrowDashboard:pressed { background: @border; }
+
+#realtimeChart {
+    background: @surface;
+    border: 1px solid @border;
+    border-radius: 10px;
+    max-height: 50px;
+}
+
+#cardChartTitle {
+    font-family: "@font_medium", sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    color: @text_muted;
+    max-height: 50px;
+}
+
+#realtimeChart QWidget { background: transparent; }

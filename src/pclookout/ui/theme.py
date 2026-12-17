@@ -1,7 +1,7 @@
 import json
 import tempfile
 from pathlib import Path
-from PySide6.QtCore import QByteArray, Qt
+from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap, QFontDatabase
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
@@ -46,6 +46,37 @@ def load_fonts() -> set[str]:
 
 def load_pixmap(filename: str, color: str, size: int = 28) -> QPixmap:
     return _render_svg(filename, color, size)
+
+def load_badged_pixmap(
+    base_file: str,
+    badge_file: str,
+    color: str,
+    size: int = 32,
+    badge_color: str | None = None,
+) -> QPixmap:
+    """Render a base icon with a smaller badge icon cut out at the bottom-right corner."""
+    base = _render_svg(base_file, color, size)
+    badge_size = max(8, round(size * 0.52))
+    badge = _render_svg(badge_file, badge_color or color, badge_size)
+
+    x = size - badge_size
+    y = size - badge_size
+    pad = max(1, round(size * 0.06))
+
+    painter = QPainter(base)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(Qt.GlobalColor.transparent)
+    painter.drawRoundedRect(
+        QRectF(x - pad, y - pad, badge_size + pad * 2, badge_size + pad * 2),
+        pad * 2,
+        pad * 2,
+    )
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+    painter.drawPixmap(x, y, badge)
+    painter.end()
+    return base
 
 # icon with two states: normal (Off) and checked (On), like the button text color
 def load_icon(filename: str, color: str, checked_color: str, size: int = 64) -> QIcon:

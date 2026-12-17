@@ -38,6 +38,12 @@ class SettingsView(QWidget):
         header = QVBoxLayout()
         header.setSpacing(4)
 
+        line = QHBoxLayout()
+
+        self._settings_icon = QLabel()
+        self._settings_icon.setFixedSize(28, 28)
+        self._settings_icon.setScaledContents(True)
+
         self._title_label = QLabel()
         self._title_label.setObjectName("pageTitle")
 
@@ -46,7 +52,10 @@ class SettingsView(QWidget):
 
         header.addWidget(self._title_label)
         header.addWidget(self._subtitle_label)
-        parent_layout.addLayout(header)
+
+        line.addWidget(self._settings_icon)
+        line.addLayout(header)
+        parent_layout.addLayout(line)
 
     # create appearance section, including theme and language boxes 
     def _create_appearance_section(self, parent_layout: QVBoxLayout):
@@ -84,6 +93,10 @@ class SettingsView(QWidget):
 
         section.addWidget(card)
         parent_layout.addLayout(section)
+
+    def update_icons(self, colors: dict[str, str]) -> None:
+        pixmap = theme.load_pixmap("settings-menu-icon.svg", colors["text_muted"], size=28)
+        self._settings_icon.setPixmap(pixmap)
 
     # configure layout presets for all settings cards
     def _add_setting_row(self, card_layout: QVBoxLayout, control: QWidget) -> tuple[QLabel, QLabel]:

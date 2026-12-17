@@ -1,9 +1,10 @@
-from PySide6.QtWidgets import QWidget, QGridLayout, QVBoxLayout, QLabel
+from PySide6.QtWidgets import QWidget, QGridLayout, QVBoxLayout, QHBoxLayout, QLabel, QSizePolicy
 from PySide6.QtCore import QEvent
 from pclookout.core.models import SystemSnapshot
 import pclookout.ui.theme as theme
-from pclookout.ui.widgets.metric_card import MetricCard
 
+from pclookout.ui.widgets.metric_card import MetricCard
+from pclookout.ui.widgets.realtime_chart import RealtimeChart
 
 class DashboardView(QWidget):
     def __init__(self, parent=None):
@@ -35,15 +36,48 @@ class DashboardView(QWidget):
         grid.addWidget(self.disk_card, 0, 2)
         grid.addWidget(self.network_card, 0, 3)
 
-        for col in range(4):
-            grid.setColumnStretch(col, 1)
+        self._cpu_chart_card = RealtimeChart()
+        self._memory_chart_card = RealtimeChart()
+        self._temperature_chart_card = RealtimeChart()
 
         outer.addLayout(grid)
+
+        charts_section = QVBoxLayout()
+        charts_section.setContentsMargins(0, 4, 0, 0)
+        charts_section.setSpacing(12)
+
+        title_chart_box = QHBoxLayout()
+        title_chart_box.setContentsMargins(0, 0, 0, 0)
+        title_chart_box.setSpacing(8)
+        self._graphic_icon = QLabel()
+        self._graphic_icon.setFixedSize(18, 18)
+        self._graphic_icon.setScaledContents(True)
+        self._text_charts = QLabel("")
+        self._text_charts.setObjectName("sectionTitle")
+        self._text_charts.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        title_chart_box.addWidget(self._graphic_icon)
+        title_chart_box.addWidget(self._text_charts)
+        title_chart_box.addStretch()
+        charts_section.addLayout(title_chart_box)
+
+        # 3 chart cards side by side
+        charts_row = QHBoxLayout()
+        charts_row.setContentsMargins(0, 0, 0, 0)
+        charts_row.setSpacing(16)
+        charts_row.addWidget(self._cpu_chart_card, stretch=1)
+        charts_row.addWidget(self._memory_chart_card, stretch=1)
+        charts_row.addWidget(self._temperature_chart_card, stretch=1)
+        charts_section.addLayout(charts_row)
+
+        outer.addLayout(charts_section)
         outer.addStretch()  # push everything to the top
 
         self.retranslate_ui()
 
     def update_icons(self, colors: dict[str, str]) -> None:
+        pixmap_dashboard = theme.load_pixmap("dashboard-menu-icon.svg", colors["text_muted"], size=28)
+        self._dashboard_icon.setPixmap(pixmap_dashboard)
+
         pixmap = theme.load_pixmap("info-icon.svg", colors["text_muted"], size=28)
         for card in (self.cpu_card, self.ram_card, self.disk_card, self.network_card):
             card.set_info_icon(pixmap)
@@ -52,6 +86,13 @@ class DashboardView(QWidget):
         pixmap_type_ram = theme.load_pixmap("memory-icon.svg", colors["text_muted"], size=28)
         pixmap_type_disk = theme.load_pixmap("disk-icon.svg", colors["text_muted"], size=28)
         pixmap_type_network = theme.load_pixmap("network-icon.svg", colors["text_muted"], size=28)
+
+        pixmap_chart_cpu = theme.load_badged_pixmap("chart-line-icon.svg", "cpu-icon.svg", colors["text_muted"], size=28)
+        pixmap_chart_memory = theme.load_badged_pixmap("chart-line-icon.svg", "memory-icon.svg", colors["text_muted"], size=28)
+        pixmap_chart_temp = theme.load_badged_pixmap("chart-line-icon.svg", "thermometer-icon.svg", colors["text_muted"], size=28)
+
+        pixmap_graphic = theme.load_pixmap("chart-line-icon.svg", colors["text_muted"], size=28)
+        pixmap_maximize = theme.load_pixmap("maximize-icon.svg", colors["text_muted"], size=28)
 
         pixmap_left_arrow = theme.load_pixmap("chevron-left.svg", colors["text_muted"], size=28)
         pixmap_right_arrow = theme.load_pixmap("chevron-right.svg", colors["text_muted"], size=28)
@@ -66,6 +107,15 @@ class DashboardView(QWidget):
 
         self.network_card.set_arrow_button(pixmap_left_arrow, "left")
         self.network_card.set_arrow_button(pixmap_right_arrow, "right")
+
+        self._graphic_icon.setPixmap(pixmap_graphic)
+
+        self._cpu_chart_card.set_type_icon(pixmap_chart_cpu)
+        self._memory_chart_card.set_type_icon(pixmap_chart_memory)
+        self._temperature_chart_card.set_type_icon(pixmap_chart_temp)
+
+        for chart in (self._cpu_chart_card, self._memory_chart_card, self._temperature_chart_card):
+            chart.set_expand_icon(pixmap_maximize)
 
     def update_metrics(self, snapshot: SystemSnapshot) -> None:
         self._last_snapshot = snapshot
@@ -139,6 +189,12 @@ class DashboardView(QWidget):
         header = QVBoxLayout()
         header.setSpacing(4)
 
+        line = QHBoxLayout()
+        
+        self._dashboard_icon = QLabel()
+        self._dashboard_icon.setFixedSize(28, 28)
+        self._dashboard_icon.setScaledContents(True)
+
         self._title_label = QLabel()
         self._title_label.setObjectName("pageTitle")
 
@@ -147,7 +203,10 @@ class DashboardView(QWidget):
 
         header.addWidget(self._title_label)
         header.addWidget(self._subtitle_label)
-        parent_layout.addLayout(header)
+
+        line.addWidget(self._dashboard_icon)
+        line.addLayout(header)
+        parent_layout.addLayout(line)
 
     # every user-visible text is set here, so it can be redone when the language changes
     def retranslate_ui(self) -> None:
@@ -200,6 +259,11 @@ class DashboardView(QWidget):
             "local_ip": self.tr("Local IP"),
             "link_speed": self.tr("Link Speed")
         })
+
+        self._text_charts.setText(self.tr("Realtime Charts"))
+        self._cpu_chart_card.set_title(self.tr("CPU Usage"))
+        self._memory_chart_card.set_title(self.tr("Memory Usage"))
+        self._temperature_chart_card.set_title(self.tr("Temperatures"))
 
     def changeEvent(self, event) -> None:
         if event.type() == QEvent.Type.LanguageChange:

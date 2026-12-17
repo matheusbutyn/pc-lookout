@@ -117,6 +117,7 @@ class MainWindow(QMainWindow):
             # icon color when checked (see icon_checked in the theme JSON)
             checked = colors.get("icon_checked", colors["text"])
             btn.setIcon(theme.load_icon(icon_file, colors["text"], checked))
+        self.settings_view.update_icons(colors)
         self.dashboard_view.update_icons(colors)
 
     @property
