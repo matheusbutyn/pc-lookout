@@ -1,4 +1,7 @@
-# PCLookout
+<h1>
+  <img src="src/pclookout/assets/icons/logo-pc-lookout.png" width="32" align="absmiddle" alt="PCLookout logo" />
+  PCLookout
+</h1>
 
 > **Status:** Alpha (`v0.1.0-alpha.2`) — in active development.
 
