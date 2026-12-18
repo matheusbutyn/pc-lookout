@@ -6,7 +6,9 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import (Qt, QSize, QSettings, QEvent, QCoreApplication, QLocale)
 from PySide6.QtGui import QIcon, QGuiApplication
+
 from pclookout.ui.views.dashboard_view import DashboardView
+from pclookout.ui.views.processes_view import ProcessesView
 from pclookout.ui.views.settings_view import SettingsView
 import pclookout.config as config
 import pclookout.ui.theme as theme
@@ -48,6 +50,7 @@ class MainWindow(QMainWindow):
 
         # All views instantiated at once
         self.dashboard_view = DashboardView()
+        self.processes_view = ProcessesView()
         self.settings_view = SettingsView()
 
         # listen changes in the settings view
@@ -56,7 +59,8 @@ class MainWindow(QMainWindow):
         self.settings_view.temp_unit_changed.connect(self.set_temp_unit)
 
         self._add_page(self.dashboard_view, sidebar_layout, 0, "dashboard-menu-icon.svg")
-        self._add_page(self.settings_view, sidebar_layout, 1, "settings-menu-icon.svg")
+        self._add_page(self.processes_view, sidebar_layout, 1, "processes-menu-icon.svg")
+        self._add_page(self.settings_view, sidebar_layout, 2, "settings-menu-icon.svg")
 
         sidebar_layout.addStretch() # buttons pushed up
 
@@ -80,7 +84,8 @@ class MainWindow(QMainWindow):
     def retranslate_ui(self):
         # space gives a gap between icon and text
         self._nav_buttons[0].setText(" " + self.tr("Dashboard"))
-        self._nav_buttons[1].setText(" " + self.tr("Settings"))
+        self._nav_buttons[1].setText(" " + self.tr("Processes"))
+        self._nav_buttons[2].setText(" " + self.tr("Settings"))
 
     def changeEvent(self, event):
         if event.type() == QEvent.Type.LanguageChange:
@@ -127,6 +132,7 @@ class MainWindow(QMainWindow):
             checked = colors.get("icon_checked", colors["text"])
             btn.setIcon(theme.load_icon(icon_file, colors["text"], checked))
         self.settings_view.update_icons(colors)
+        self.processes_view.update_icons(colors)
         self.dashboard_view.update_icons(colors)
 
     @property

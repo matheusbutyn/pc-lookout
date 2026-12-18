@@ -196,14 +196,32 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../main.py" line="82"/>
+        <location filename="../../main.py" line="86"/>
         <source>Dashboard</source>
         <translation>Painel</translation>
     </message>
     <message>
-        <location filename="../../main.py" line="83"/>
+        <location filename="../../main.py" line="87"/>
+        <source>Processes</source>
+        <translation>Processos</translation>
+    </message>
+    <message>
+        <location filename="../../main.py" line="88"/>
         <source>Settings</source>
         <translation>Configurações</translation>
+    </message>
+</context>
+<context>
+    <name>ProcessesView</name>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="57"/>
+        <source>Processes</source>
+        <translation>Processos</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="58"/>
+        <source>Sortable table with search and closure of processes</source>
+        <translation>Tabela ordenável com busca e encerramento de processos</translation>
     </message>
 </context>
 <context>
