@@ -9,6 +9,7 @@ class SettingsView(QWidget):
     # signals must be class attributes, not created inside __init__
     theme_changed = Signal(str)     # "dark" / "light" / "system"
     language_changed = Signal(str)  # "en_US" / "pt_BR" / ... / "system"
+    temp_unit_changed = Signal(str) # "celsius" / "fahrenheit" / "system"
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -91,6 +92,18 @@ class SettingsView(QWidget):
         self._language_combo.currentIndexChanged.connect(self._on_language_changed)
         self._lang_title, self._lang_desc = self._add_setting_row(card_layout, self._language_combo)
 
+        divider2 = QFrame()
+        divider2.setObjectName("divider")
+        divider2.setFixedHeight(1)
+        card_layout.addWidget(divider2)
+
+        self._temp_combo = QComboBox()
+        self._temp_combo.addItem("", "celsius")
+        self._temp_combo.addItem("", "fahrenheit")
+        self._temp_combo.addItem("", "system")
+        self._temp_combo.currentIndexChanged.connect(self._on_temp_unit_changed)
+        self._temp_title, self._temp_desc = self._add_setting_row(card_layout, self._temp_combo)
+
         section.addWidget(card)
         parent_layout.addLayout(section)
 
@@ -141,6 +154,12 @@ class SettingsView(QWidget):
         # language names stay in their own language, so only "System" is translated
         self._language_combo.setItemText(2, self.tr("System"))
 
+        self._temp_title.setText(self.tr("Temperature Unit"))
+        self._temp_desc.setText(self.tr("Temperatures in Celsius or Fahrenheit"))
+        self._temp_combo.setItemText(0, self.tr("Celsius (°C)"))
+        self._temp_combo.setItemText(1, self.tr("Fahrenheit (°F)"))
+        self._temp_combo.setItemText(2, self.tr("System"))
+
     def changeEvent(self, event):
         if event.type() == QEvent.Type.LanguageChange:
             self.retranslate_ui()
@@ -151,6 +170,14 @@ class SettingsView(QWidget):
 
     def _on_language_changed(self):
         self.language_changed.emit(self._language_combo.currentData())
+
+    def _on_temp_unit_changed(self):
+        self.temp_unit_changed.emit(self._temp_combo.currentData())
+
+    def set_current_temp_unit(self, name: str):
+        self._temp_combo.blockSignals(True)
+        self._temp_combo.setCurrentIndex(max(self._temp_combo.findData(name), 0))
+        self._temp_combo.blockSignals(False)
 
     def set_current_language(self, name: str):
         # blockSignals: just show the value, without emitting language_changed

@@ -27,6 +27,7 @@ class DashboardView(QWidget):
         self._cpu_page = ChartDetailView(y_min=0, y_max=100, unit="%", series_keys=("cpu",))
         self._memory_page = ChartDetailView(y_min=0, y_max=100, unit="%", series_keys=("ram", "swap"))
         self._temperature_page = ChartDetailView(y_min=20, y_max=100, unit=config.TEMP_UNIT, series_keys=("cpu", "disk"))
+        self._temp_unit = "celsius"
 
         for page in (self._cpu_page, self._memory_page, self._temperature_page):
             page.back_requested.connect(self._exit_chart_focus)
@@ -161,6 +162,17 @@ class DashboardView(QWidget):
         for page in (self._cpu_page, self._memory_page, self._temperature_page):
             page.apply_theme(colors)
 
+    def set_temperature_unit(self, unit: str) -> None:
+        self._temp_unit = unit
+        if unit == "fahrenheit":
+            self._temperature_page.set_transform(lambda c: config.convert_temp(c, "fahrenheit"))
+            self._temperature_page.set_y_axis(68, 212, config.TEMP_SYMBOLS["fahrenheit"])
+        else:
+            self._temperature_page.set_transform(lambda c: c)
+            self._temperature_page.set_y_axis(20, 100, config.TEMP_SYMBOLS["celsius"])
+        if self._last_snapshot is not None:
+            self.update_metrics(self._last_snapshot)
+
     def update_metrics(self, snapshot: SystemSnapshot) -> None:
         self._last_snapshot = snapshot
 
@@ -170,7 +182,7 @@ class DashboardView(QWidget):
             values={
                 "clock": f"{cpu.freq_mhz:.0f} MHz" if cpu.freq_mhz is not None else "--",
                 "max_clock": f"{cpu.max_freq:.0f} MHz" if cpu.max_freq is not None else "--",
-                "temp": config.format_temp(cpu.temp_c),
+                "temp": config.format_temp(cpu.temp_c, self._temp_unit),
                 "cores": f"{cpu.cores}",
                 "threads": f"{cpu.threads}",
                 "processes": f"{cpu.processes}"
@@ -212,7 +224,7 @@ class DashboardView(QWidget):
                 "available": f"{disk.available_gb:.0f} GB",
                 "total": f"{disk.total_gb:.0f} GB",
                 "sys_file": disk.sys_file,
-                "temp": config.format_temp(disk.temp_c),
+                "temp": config.format_temp(disk.temp_c, self._temp_unit),
             },
             main_value=f"{disk.percent:.0f}%",
             progress=round(disk.percent),

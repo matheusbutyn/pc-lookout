@@ -10,11 +10,25 @@ DEFAULT_WIDTH = 1280
 DEFAULT_HEIGHT = 720
 DEFAULT_THEME = "system"
 DEFAULT_LANGUAGE = "system"
+DEFAULT_TEMP_UNIT = "system"
 TEMP_UNIT = "\u00b0C"  # U+00B0 degree sign (avoid U+00BA ordinal indicator)
+TEMP_UNIT_CHOICES = ("celsius", "fahrenheit", "system")
+TEMP_SYMBOLS = {"celsius": "\u00b0C", "fahrenheit": "\u00b0F"}
 
 
-def format_temp(temp_c: float | None) -> str:
-    return f"{temp_c:.0f} {TEMP_UNIT}" if temp_c is not None else "--"
+def normalize_temp_unit(choice: str) -> str:
+    return choice if choice in TEMP_UNIT_CHOICES else DEFAULT_TEMP_UNIT
+
+
+def convert_temp(temp_c: float, unit: str = "celsius") -> float:
+    return temp_c * 9.0 / 5.0 + 32.0 if unit == "fahrenheit" else temp_c
+
+
+def format_temp(temp_c: float | None, unit: str = "celsius") -> str:
+    if temp_c is None:
+        return "--"
+    symbol = TEMP_SYMBOLS.get(unit, TEMP_UNIT)
+    return f"{convert_temp(temp_c, unit):.0f} {symbol}"
 
 
 def get_assets_dir() -> Path:

@@ -4,7 +4,7 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
     QPushButton, QStackedWidget, QButtonGroup, QApplication
 )
-from PySide6.QtCore import (Qt, QSize, QSettings, QEvent, QCoreApplication)
+from PySide6.QtCore import (Qt, QSize, QSettings, QEvent, QCoreApplication, QLocale)
 from PySide6.QtGui import QIcon, QGuiApplication
 from pclookout.ui.views.dashboard_view import DashboardView
 from pclookout.ui.views.settings_view import SettingsView
@@ -53,6 +53,7 @@ class MainWindow(QMainWindow):
         # listen changes in the settings view
         self.settings_view.theme_changed.connect(self.set_theme)
         self.settings_view.language_changed.connect(self.set_language)
+        self.settings_view.temp_unit_changed.connect(self.set_temp_unit)
 
         self._add_page(self.dashboard_view, sidebar_layout, 0, "dashboard-menu-icon.svg")
         self._add_page(self.settings_view, sidebar_layout, 1, "settings-menu-icon.svg")
@@ -96,6 +97,14 @@ class MainWindow(QMainWindow):
     def set_language(self, name: str):
         i18n.apply_language(QApplication.instance(), name)
         QSettings().setValue("language", name)
+
+    def set_temp_unit(self, choice: str):
+        resolved = choice
+        if choice == "system":
+            ms = QLocale.system().measurementSystem()
+            resolved = "fahrenheit" if ms == QLocale.MeasurementSystem.ImperialUSSystem else "celsius"
+        self.dashboard_view.set_temperature_unit(resolved)
+        QSettings().setValue("temp_unit", choice)
 
     # add new buttons to the vertical box
     def _add_page(self, widget: QWidget, layout: QVBoxLayout, index: int, icon_file: str):
@@ -160,12 +169,16 @@ def main() -> int:
     language_name = i18n.normalize(QSettings().value("language", config.DEFAULT_LANGUAGE, type=str))
     i18n.apply_language(app, language_name)  # before creating the window
 
+    temp_unit = config.normalize_temp_unit(QSettings().value("temp_unit", config.DEFAULT_TEMP_UNIT, type=str))
+
     theme.load_fonts()                                  # load fonts before apply theme
     window = MainWindow()
     window.settings_view.set_current_theme(theme_name)  # combo shows the saved theme
     window.set_theme(theme_name)                        # applies QSS and icons
 
     window.settings_view.set_current_language(language_name) # combo shows the language theme
+    window.settings_view.set_current_temp_unit(temp_unit)
+    window.set_temp_unit(temp_unit)
 
     window.show()
     return app.exec()
