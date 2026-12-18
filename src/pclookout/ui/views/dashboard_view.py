@@ -1,12 +1,14 @@
 from PySide6.QtWidgets import (
     QWidget, QGridLayout, QVBoxLayout, QHBoxLayout,
-    QLabel, QPushButton, QSizePolicy, QStackedWidget
+    QLabel, QSizePolicy, QStackedWidget
 )
-from PySide6.QtCore import QEvent, QSize, Qt
-from PySide6.QtGui import QIcon, QKeySequence, QShortcut
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from pclookout.core.models import SystemSnapshot
+import pclookout.config as config
 import pclookout.ui.theme as theme
 
+from pclookout.ui.views.chart_detail_view import ChartDetailView
 from pclookout.ui.widgets.metric_card import MetricCard
 from pclookout.ui.widgets.realtime_chart import RealtimeChart
 
@@ -19,15 +21,16 @@ class DashboardView(QWidget):
         # stacking charts and the main dashboard
         self._stack = QStackedWidget()
         root.addWidget(self._stack)
-        self._back_buttons: list[QPushButton] = []
 
         self._create_overview_page()
 
-        self._create_cpu_page()
+        self._cpu_page = ChartDetailView(y_min=0, y_max=100, unit="%", series_keys=("cpu",))
+        self._memory_page = ChartDetailView(y_min=0, y_max=100, unit="%", series_keys=("ram", "swap"))
+        self._temperature_page = ChartDetailView(y_min=20, y_max=100, unit=config.TEMP_UNIT, series_keys=("cpu", "disk"))
 
-        self._create_memory_page()
-
-        self._create_temperature_page()
+        for page in (self._cpu_page, self._memory_page, self._temperature_page):
+            page.back_requested.connect(self._exit_chart_focus)
+            self._stack.addWidget(page)
 
         # works regardless of which child widget currently has keyboard focus
         esc = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
@@ -107,45 +110,6 @@ class DashboardView(QWidget):
 
         self._stack.addWidget(overview_page)
 
-    def _create_cpu_page(self):
-        cpu_page = QWidget()
-        cpu_page.setObjectName("cpuPage")  # for QSS
-        outer = QVBoxLayout(cpu_page)
-        outer.setContentsMargins(36, 28, 36, 28)
-        outer.setSpacing(20)        
-        
-        self._create_header_cpu(outer)
-
-        outer.addStretch()  # push everything to the top
-
-        self._stack.addWidget(cpu_page)
-        
-    def _create_memory_page(self):
-        memory_page = QWidget()
-        memory_page.setObjectName("memoryPage")  # for QSS
-        outer = QVBoxLayout(memory_page)
-        outer.setContentsMargins(36, 28, 36, 28)
-        outer.setSpacing(20)        
-                
-        self._create_header_memory(outer)
-        
-        outer.addStretch()  # push everything to the top
-        
-        self._stack.addWidget(memory_page)
-        
-    def _create_temperature_page(self):
-        temperature_page = QWidget()
-        temperature_page.setObjectName("temperaturePage")  # for QSS
-        outer = QVBoxLayout(temperature_page)
-        outer.setContentsMargins(36, 28, 36, 28)
-        outer.setSpacing(20)        
-                
-        self._create_header_temperature(outer)
-        
-        outer.addStretch()  # push everything to the top
-        
-        self._stack.addWidget(temperature_page)
-
     def update_icons(self, colors: dict[str, str]) -> None:
         pixmap_dashboard = theme.load_pixmap("dashboard-menu-icon.svg", colors["text_muted"], size=28)
         self._dashboard_icon.setPixmap(pixmap_dashboard)
@@ -187,16 +151,15 @@ class DashboardView(QWidget):
         self._memory_chart_card.set_type_icon(pixmap_chart_memory)
         self._temperature_chart_card.set_type_icon(pixmap_chart_temp)
 
-        self._cpu_page_icon.setPixmap(pixmap_chart_cpu)
-        self._memory_page_icon.setPixmap(pixmap_chart_memory)
-        self._temperature_page_icon.setPixmap(pixmap_chart_temp)
+        self._cpu_page.set_icons(pixmap_chart_cpu, pixmap_exit)
+        self._memory_page.set_icons(pixmap_chart_memory, pixmap_exit)
+        self._temperature_page.set_icons(pixmap_chart_temp, pixmap_exit)
 
         for chart in (self._cpu_chart_card, self._memory_chart_card, self._temperature_chart_card):
             chart.set_expand_icon(pixmap_maximize)
 
-        exit_icon = QIcon(pixmap_exit)
-        for btn in self._back_buttons:
-            btn.setIcon(exit_icon)
+        for page in (self._cpu_page, self._memory_page, self._temperature_page):
+            page.apply_theme(colors)
 
     def update_metrics(self, snapshot: SystemSnapshot) -> None:
         self._last_snapshot = snapshot
@@ -207,7 +170,7 @@ class DashboardView(QWidget):
             values={
                 "clock": f"{cpu.freq_mhz:.0f} MHz" if cpu.freq_mhz is not None else "--",
                 "max_clock": f"{cpu.max_freq:.0f} MHz" if cpu.max_freq is not None else "--",
-                "temp": f"{cpu.temp_c:.0f} °C" if cpu.temp_c is not None else "--",
+                "temp": config.format_temp(cpu.temp_c),
                 "cores": f"{cpu.cores}",
                 "threads": f"{cpu.threads}",
                 "processes": f"{cpu.processes}"
@@ -231,6 +194,11 @@ class DashboardView(QWidget):
         self._refresh_disk_card()
         self._refresh_network_card()
 
+        self._cpu_page.add_points({"cpu": cpu.usage_percent})
+        self._memory_page.add_points({"ram": mem.percent, "swap": mem.swap_used})
+        disk_temp = snapshot.disks[0].temp_c if snapshot.disks else None
+        self._temperature_page.add_points({"cpu": cpu.temp_c, "disk": disk_temp})
+
     def _refresh_disk_card(self) -> None:
         if self._last_snapshot is None or not self._last_snapshot.disks:
             return
@@ -244,7 +212,7 @@ class DashboardView(QWidget):
                 "available": f"{disk.available_gb:.0f} GB",
                 "total": f"{disk.total_gb:.0f} GB",
                 "sys_file": disk.sys_file,
-                "temp": f"{disk.temp_c:.0f} °C" if disk.temp_c is not None else "--",
+                "temp": config.format_temp(disk.temp_c),
             },
             main_value=f"{disk.percent:.0f}%",
             progress=round(disk.percent),
@@ -289,62 +257,32 @@ class DashboardView(QWidget):
         line.addLayout(header)
         parent_layout.addLayout(line)
 
-    def _create_chart_header(self, parent_layout: QVBoxLayout) -> tuple[QLabel, QLabel, QLabel]:
-        header = QVBoxLayout()
-        header.setSpacing(4)
-
-        line = QHBoxLayout()
-
-        icon = QLabel()
-        icon.setFixedSize(28, 28)
-        icon.setScaledContents(True)
-
-        title_label = QLabel()
-        title_label.setObjectName("pageTitle")
-
-        subtitle_label = QLabel()
-        subtitle_label.setObjectName("pageSubtitle")
-
-        header.addWidget(title_label)
-        header.addWidget(subtitle_label)
-
-        back_btn = QPushButton()
-        back_btn.setObjectName("backButton")
-        back_btn.setIconSize(QSize(16, 16))
-        back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        back_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        back_btn.clicked.connect(self._exit_chart_focus)
-        self._back_buttons.append(back_btn)
-
-        line.addWidget(icon)
-        line.addLayout(header)
-        line.addStretch()
-        line.addWidget(back_btn, alignment=Qt.AlignmentFlag.AlignVCenter)
-        parent_layout.addLayout(line)
-        return icon, title_label, subtitle_label
-
-    def _create_header_cpu(self, parent_layout: QVBoxLayout) -> None:
-        self._cpu_page_icon, self._title_cpu_label, self._subtitle_cpu_label = self._create_chart_header(parent_layout)
-
-    def _create_header_memory(self, parent_layout: QVBoxLayout) -> None:
-        self._memory_page_icon, self._title_memory_label, self._subtitle_memory_label = self._create_chart_header(parent_layout)
-
-    def _create_header_temperature(self, parent_layout: QVBoxLayout) -> None:
-        self._temperature_page_icon, self._title_temperature_label, self._subtitle_temperature_label = self._create_chart_header(parent_layout)
-
     # every user-visible text is set here, so it can be redone when the language changes
     def retranslate_ui(self) -> None:
         self._title_label.setText(self.tr("Dashboard"))
         self._subtitle_label.setText(self.tr("Real-time hardware telemetry and system overview"))
 
-        self._title_cpu_label.setText(self.tr("CPU Usage Chart"))
-        self._subtitle_cpu_label.setText(self.tr("Real-time processor load and clock history"))
+        back_text = self.tr("Back")
+        self._cpu_page.set_header(
+            self.tr("CPU Usage Chart"),
+            self.tr("Real-time processor load and clock history"),
+            back_text,
+        )
+        self._cpu_page.set_series_names({"cpu": self.tr("CPU")})
 
-        self._title_memory_label.setText(self.tr("Memory Usage Chart"))
-        self._subtitle_memory_label.setText(self.tr("Real-time RAM and swap allocation history"))
+        self._memory_page.set_header(
+            self.tr("Memory Usage Chart"),
+            self.tr("Real-time RAM and swap allocation history"),
+            back_text,
+        )
+        self._memory_page.set_series_names({"ram": self.tr("Memory"), "swap": self.tr("Swap Used")})
 
-        self._title_temperature_label.setText(self.tr("Temperature Chart"))
-        self._subtitle_temperature_label.setText(self.tr("Real-time CPU and storage thermal sensors"))
+        self._temperature_page.set_header(
+            self.tr("Temperature Chart"),
+            self.tr("Real-time CPU and storage thermal sensors"),
+            back_text,
+        )
+        self._temperature_page.set_series_names({"cpu": self.tr("CPU"), "disk": self.tr("Disk")})
 
         self.cpu_card.set_title(self.tr("CPU"))
         self.cpu_card.set_info_tooltip(
@@ -397,10 +335,6 @@ class DashboardView(QWidget):
         self._cpu_chart_card.set_title(self.tr("CPU Usage"))
         self._memory_chart_card.set_title(self.tr("Memory Usage"))
         self._temperature_chart_card.set_title(self.tr("Temperatures"))
-
-        back_text = " " + self.tr("Back")
-        for btn in self._back_buttons:
-            btn.setText(back_text)
 
     def changeEvent(self, event) -> None:
         if event.type() == QEvent.Type.LanguageChange:

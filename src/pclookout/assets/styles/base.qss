@@ -176,6 +176,12 @@ QToolTip {
 
 #realtimeChart QWidget { background: transparent; }
 
+#chartCard {
+    background: @surface;
+    border: 1px solid @border;
+    border-radius: 10px;
+}
+
 #backButton {
     background: transparent;
     border: none;

@@ -3,13 +3,14 @@
   PCLookout
 </h1>
 
-> **Status:** Alpha (`v0.1.0-alpha.2`) — in active development.
+> **Status:** Alpha (`v0.1.0-alpha.3`) — in active development.
 
 Real-time hardware and system monitor built with Python and PySide6.
 
 ## Features (Alpha)
 
 - **Dashboard:** live summary cards (1s interval) for CPU, Memory, Disk, and Network throughput, plus CPU and NVMe/SATA disk temperatures (via `psutil` on Linux; LibreHardwareMonitor on Windows).
+- **Realtime Charts:** full-screen live history charts (60s window) for CPU usage, Memory/Swap usage, and CPU/Disk temperatures.
 - **Themes:** Dark, Light, and System-synced themes.
 - **Languages:** English (`en_US`), Portuguese (`pt_BR`), and System locale auto-detection.
 
@@ -20,6 +21,15 @@ Real-time hardware and system monitor built with Python and PySide6.
 
 ### Settings
 ![Settings](docs/2-settings.png)
+
+### CPU Chart
+![Cpu Chart](docs/3-cpu-chart.png)
+
+### Memory Chart
+![Memory Chart](docs/4-memory-chart.png)
+
+### Temperatures Chart
+![Temperatures Chart](docs/5-temperature-chart.png)
 
 ## Running from source
 

@@ -2,7 +2,7 @@ import json
 import tempfile
 from pathlib import Path
 from PySide6.QtCore import QByteArray, QRectF, Qt
-from PySide6.QtGui import QIcon, QPainter, QPixmap, QFontDatabase
+from PySide6.QtGui import QFont, QIcon, QPainter, QPixmap, QFontDatabase
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication
 from pclookout.config import STYLES_DIR, FONTS_DIR, ICONS_DIR
@@ -23,6 +23,12 @@ _font_families: dict[str, str] = {
     "font_medium": "Inter",
     "font_semibold": "Inter",
 }
+
+
+def get_font(weight: str = "regular", size_px: int = 12) -> QFont:
+    font = QFont(_font_families.get(f"font_{weight}", "Inter"))
+    font.setPixelSize(size_px)
+    return font
 
 
 # load all the fonts inside of assets and map exact family names registered by the OS

@@ -10,6 +10,11 @@ DEFAULT_WIDTH = 1280
 DEFAULT_HEIGHT = 720
 DEFAULT_THEME = "system"
 DEFAULT_LANGUAGE = "system"
+TEMP_UNIT = "\u00b0C"  # U+00B0 degree sign (avoid U+00BA ordinal indicator)
+
+
+def format_temp(temp_c: float | None) -> str:
+    return f"{temp_c:.0f} {TEMP_UNIT}" if temp_c is not None else "--"
 
 
 def get_assets_dir() -> Path:
