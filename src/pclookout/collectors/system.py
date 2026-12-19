@@ -212,7 +212,7 @@ class SystemCollector:
             networks=self._collect_networks(),
         )
 
-    def collect_processes() -> list[ProcessInfo]:
+    def collect_processes(self) -> list[ProcessInfo]:
         processes: list[ProcessInfo] = []
         attrs = ["pid", "name", "cpu_percent", "memory_percent", "memory_info", "status"]
 
