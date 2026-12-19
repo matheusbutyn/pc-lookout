@@ -13,7 +13,6 @@ class ProcessesView(QWidget):
         
         # keep content within a comfortable reading width on wide windows
         content = QWidget()
-        content.setMaximumWidth(720)
         layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(20)
@@ -21,7 +20,6 @@ class ProcessesView(QWidget):
         self._create_header(layout)
 
         outer.addWidget(content)
-        outer.addStretch()  # push everything to the top
 
         self.retranslate_ui()
 

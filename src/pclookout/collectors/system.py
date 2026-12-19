@@ -16,6 +16,7 @@ from pclookout.core.models import (
     MemoryMetrics,
     NetworkMetrics,
     SystemSnapshot,
+    ProcessInfo,
 )
 
 GIB = 1024**3
@@ -210,3 +211,26 @@ class SystemCollector:
             disks=self._collect_disks(),
             networks=self._collect_networks(),
         )
+
+    def collect_processes() -> list[ProcessInfo]:
+        processes: list[ProcessInfo] = []
+        attrs = ["pid", "name", "cpu_percent", "memory_percent", "memory_info", "status"]
+
+        for proc in psutil.process_iter(attrs):
+            try:
+                info = proc.info
+                mem_info = info["memory_info"]
+                processes.append(
+                    ProcessInfo(
+                        pid=info["pid"],
+                        name=info["name"] or "?",
+                        cpu_percent=info["cpu_percent"] or 0.0,
+                        memory_mb=(mem_info.rss / MIB) if mem_info else 0.0,
+                        memory_percent=info["memory_percent"] or 0.0,
+                        status=info["status"] or "",
+                    )
+                )
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                continue
+
+        return processes

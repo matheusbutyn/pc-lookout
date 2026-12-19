@@ -48,3 +48,12 @@ class SystemSnapshot:
     memory: MemoryMetrics
     disks: list[DiskMetrics]
     networks: list[NetworkMetrics]
+
+@dataclass(slots=True)
+class ProcessInfo:
+    pid: int
+    name: str
+    cpu_percent: float
+    memory_mb: float
+    memory_percent: float
+    status: str
