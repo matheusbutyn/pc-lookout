@@ -197,3 +197,110 @@ QToolTip {
     color: @text;
 }
 #backButton:pressed { background: @border; }
+
+#searchInput {
+    background: @surface;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+}
+#searchInput:focus { border-color: @bg-menu-btn; }
+
+#dangerButton {
+    background: transparent;
+    color: @text;
+    border: 1px solid @border;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-family: "@font_medium", sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+}
+#dangerButton:hover:enabled {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+}
+#dangerButton:disabled {
+    color: @text_muted;
+}
+
+#tableCard {
+    background: @surface;
+    border: 1px solid @border;
+    border-radius: 10px;
+}
+
+#processTable {
+    background: transparent;
+    color: @text;
+    border: none;
+    font-size: 13px;
+    selection-background-color: @bg-menu-btn;
+    selection-color: #000000;
+    outline: 0;
+}
+#processTable::item {
+    padding: 4px 12px;
+    border-bottom: 1px solid @border;
+}
+#processTable QHeaderView::section {
+    background: @surface;
+    color: @text_muted;
+    border: none;
+    border-bottom: 1px solid @border;
+    padding: 8px 12px;
+    font-family: "@font_medium", sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+}
+
+QScrollBar:vertical {
+    background: transparent;
+    border: none;
+    width: 8px;
+    margin: 4px 0px;
+}
+QScrollBar::handle:vertical {
+    background: @border;
+    border: none;
+    border-radius: 4px;
+    min-height: 28px;
+}
+QScrollBar::handle:vertical:hover {
+    background: @text_muted;
+}
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical,
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical {
+    background: transparent;
+    border: none;
+    height: 0px;
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    border: none;
+    height: 8px;
+    margin: 0px 4px;
+}
+QScrollBar::handle:horizontal {
+    background: @border;
+    border: none;
+    border-radius: 4px;
+    min-width: 28px;
+}
+QScrollBar::handle:horizontal:hover {
+    background: @text_muted;
+}
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal,
+QScrollBar::add-page:horizontal,
+QScrollBar::sub-page:horizontal {
+    background: transparent;
+    border: none;
+    width: 0px;
+}
