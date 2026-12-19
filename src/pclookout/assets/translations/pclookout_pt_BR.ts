@@ -196,17 +196,17 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../main.py" line="86"/>
+        <location filename="../../main.py" line="95"/>
         <source>Dashboard</source>
         <translation>Painel</translation>
     </message>
     <message>
-        <location filename="../../main.py" line="87"/>
+        <location filename="../../main.py" line="96"/>
         <source>Processes</source>
         <translation>Processos</translation>
     </message>
     <message>
-        <location filename="../../main.py" line="88"/>
+        <location filename="../../main.py" line="97"/>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
@@ -214,14 +214,90 @@
 <context>
     <name>ProcessesView</name>
     <message>
-        <location filename="../../ui/views/processes_view.py" line="57"/>
+        <location filename="../../ui/views/processes_view.py" line="256"/>
+        <source>%1 processes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="259"/>
+        <source>%1 of %2 processes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="269"/>
+        <location filename="../../ui/views/processes_view.py" line="322"/>
+        <source>End Process</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="270"/>
+        <source>Terminate &apos;%1&apos; (PID %2)?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="284"/>
+        <source>Process Not Found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="285"/>
+        <source>Process %1 is no longer running.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="290"/>
+        <source>Access Denied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="291"/>
+        <source>You do not have permission to terminate &apos;%1&apos; (PID %2).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="319"/>
         <source>Processes</source>
         <translation>Processos</translation>
     </message>
     <message>
-        <location filename="../../ui/views/processes_view.py" line="58"/>
+        <location filename="../../ui/views/processes_view.py" line="320"/>
         <source>Sortable table with search and closure of processes</source>
         <translation>Tabela ordenável com busca e encerramento de processos</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="321"/>
+        <source>Search by name or PID...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="325"/>
+        <source>PID</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="326"/>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="327"/>
+        <source>CPU</source>
+        <translation type="unfinished">CPU</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="328"/>
+        <source>Memory</source>
+        <translation type="unfinished">Memória</translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="329"/>
+        <source>Memory %</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/views/processes_view.py" line="330"/>
+        <source>Status</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
