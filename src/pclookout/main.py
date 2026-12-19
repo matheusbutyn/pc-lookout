@@ -10,10 +10,13 @@ from PySide6.QtGui import QIcon, QGuiApplication
 from pclookout.ui.views.dashboard_view import DashboardView
 from pclookout.ui.views.processes_view import ProcessesView
 from pclookout.ui.views.settings_view import SettingsView
+
 import pclookout.config as config
 import pclookout.ui.theme as theme
 import pclookout.ui.i18n as i18n
+
 from pclookout.workers.monitor_worker import MonitorWorker
+from pclookout.workers.process_worker import ProcessWorker
 
 # main window, centers all widgets in it
 class MainWindow(QMainWindow):
@@ -76,8 +79,14 @@ class MainWindow(QMainWindow):
         self._monitor_worker.metrics_updated.connect(self.dashboard_view.update_metrics)
         self._monitor_worker.start()
 
+        self._process_worker = ProcessWorker(interval_ms=2000, parent=self)
+        self._process_worker.processes_updated.connect(self.processes_view.update_processes)
+
+        self.pages.currentChanged.connect(self._on_page_changed)
+
     def closeEvent(self, event):
         self._monitor_worker.stop()
+        self._process_worker.stop()
         super().closeEvent(event)
 
     # every user-visible text is set here, so it can be redone when the language changes
@@ -134,6 +143,14 @@ class MainWindow(QMainWindow):
         self.settings_view.update_icons(colors)
         self.processes_view.update_icons(colors)
         self.dashboard_view.update_icons(colors)
+
+    def _on_page_changed(self, index: int) -> None:
+        if self.pages.widget(index) is self.processes_view:
+            if not self._process_worker.isRunning():
+                self._process_worker.start()
+        else:
+            if self._process_worker.isRunning():
+                self._process_worker.stop()
 
     @property
     def resolution_width(self) -> int:

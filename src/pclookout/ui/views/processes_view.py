@@ -60,3 +60,6 @@ class ProcessesView(QWidget):
         if event.type() == QEvent.Type.LanguageChange:
             self.retranslate_ui()
         super().changeEvent(event)
+
+    def update_processes(self):
+        ...
